@@ -130,8 +130,16 @@ export interface RuleDraft {
   amount: bigint;
 }
 
-/** Plain-English WHEN / IF / THEN sentence (builder preview + detail page). */
-export function describeRule(s: Snapshot | undefined, r: RuleDraft | Commitment): { when: string; cond: string; then: string } {
+/**
+ * Plain-English WHEN / IF / THEN sentence (builder preview + detail page).
+ * `within` (e.g. "7 days") describes a draft whose deadline is only fixed when it is created; it keeps the
+ * builder's prerendered HTML free of clock times, which would never match the browser's.
+ */
+export function describeRule(
+  s: Snapshot | undefined,
+  r: RuleDraft | Commitment,
+  within?: string,
+): { when: string; cond: string; then: string } {
   const owner = projectById(s, r.ownerProject);
   const ownerName = owner?.name ?? (r.ownerProject ? `project #${r.ownerProject}` : "the owner project");
   let when: string;
@@ -143,13 +151,13 @@ export function describeRule(s: Snapshot | undefined, r: RuleDraft | Commitment)
     const src = s?.commitments.find((c) => c.id === r.trigger.sourceCommitmentId);
     when = src ? `When ${commitmentLabel(s, src.id)} is executed` : `When commitment #${r.trigger.sourceCommitmentId} is executed`;
   }
-  const by = formatDate(r.condition.deadline);
+  const by = within ? `within ${within}` : `before ${formatDate(r.condition.deadline)}`;
   const approvers = owner
     ? `${r.condition.approvalsRequired} of ${owner.maintainers.length} ${owner.name} maintainer${owner.maintainers.length > 1 ? "s" : ""}`
     : "its maintainers";
   const cond = r.condition.requiresClaim
-    ? `if a contributor submits a claim and ${approvers} approve it before ${by}`
-    : `if it happens before ${by} (runs automatically, no claim needed)`;
+    ? `if a contributor submits a claim and ${approvers} approve it ${by}`
+    : `if it happens ${by} (runs automatically, no claim needed)`;
   const amt = formatUsdc(r.amount);
   let then: string;
   if (r.action.actionType === ActionType.RELEASE_BOUNTY) then = `then release ${amt} from ${ownerName}'s escrow to the contributor.`;

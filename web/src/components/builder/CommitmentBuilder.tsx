@@ -4,6 +4,7 @@ import { ActionType, EventType, Severity, TriggerKind, commitmentEngineAbi, mock
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useAccount, useReadContract, useWriteContract } from "wagmi";
+import { BountyEstimator } from "@/components/builder/BountyEstimator";
 import { Icon } from "@/components/icons";
 import { TxStatus } from "@/components/TxStatus";
 import { Button, Card, CardHeader, Hint, Label, Notice, inputCls } from "@/components/ui";
@@ -80,7 +81,6 @@ export function CommitmentBuilder() {
 
   const requiresClaim = actionType === ActionType.RELEASE_BOUNTY;
   const amount = parseUsdc(amountStr);
-  const [now] = useState(() => Math.floor(Date.now() / 1000));
   const draft: RuleDraft = {
     ownerProject: owner,
     trigger: {
@@ -93,12 +93,12 @@ export function CommitmentBuilder() {
       minSeverity: triggerKind === TriggerKind.UPSTREAM_EVENT ? minSeverity : Severity.LOW,
       requiresClaim,
       approvalsRequired: requiresClaim ? approvals : 0,
-      deadline: now + deadlineS,
+      deadline: 0, // fixed at submission (onCreate: now + deadlineS); the preview shows it relatively
     },
     action: { actionType },
     amount: amount ?? 0n,
   };
-  const preview = describeRule(snapshot, draft);
+  const preview = describeRule(snapshot, draft, DEADLINES.find((d) => d.s === deadlineS)?.label ?? `${deadlineS} seconds`);
 
   const { data: balance } = useReadContract({
     address: deployment.mockUSDC,
@@ -172,10 +172,12 @@ export function CommitmentBuilder() {
   const busy = approveTx.busy || createTx.busy;
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <Card>
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px]">
+      {/* Sections lay out against the card's width, not the viewport's: with the app sidebar and the summary
+          column, the card is only ~340–600px wide on 1024–1280px screens. */}
+      <Card className="@container/builder">
         <Section title="Type" description="What this commitment pays for.">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @sm:grid-cols-2">
             {TYPES.map((t) => {
               const on = actionType === t.action;
               return (
@@ -214,7 +216,7 @@ export function CommitmentBuilder() {
 
         <Section tag="When" title="Trigger" description="The event that arms this commitment.">
           {triggerKind === TriggerKind.UPSTREAM_EVENT ? (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 @lg:grid-cols-2">
               <div>
                 <Label htmlFor="upstream">Upstream project</Label>
                 <select id="upstream" className={inputCls} value={upstream} onChange={(e) => setUpstream(Number(e.target.value))}>
@@ -251,7 +253,7 @@ export function CommitmentBuilder() {
         </Section>
 
         <Section tag="If" title="Conditions" description="What must be true before funds move.">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 @sm:grid-cols-2 @md:grid-cols-3">
             <div>
               <Label htmlFor="severity">Minimum severity</Label>
               <select
@@ -315,6 +317,7 @@ export function CommitmentBuilder() {
             </div>
             <Hint>Wallet balance: {balance !== undefined ? formatUsdc(balance) : "–"}</Hint>
           </div>
+          <BountyEstimator escrowAmount={amount} />
         </Section>
       </Card>
 
@@ -374,7 +377,7 @@ export function CommitmentBuilder() {
 
 function Section({ tag, title, description, children }: { tag?: string; title: string; description: string; children: ReactNode }) {
   return (
-    <fieldset className="grid gap-4 border-b border-zinc-200 px-5 py-5 last:border-b-0 md:grid-cols-[200px_minmax(0,1fr)]">
+    <fieldset className="grid gap-4 border-b border-zinc-200 px-5 py-5 last:border-b-0 @2xl/builder:grid-cols-[200px_minmax(0,1fr)]">
       <div>
         <legend className="flex items-center gap-2 text-sm font-medium text-zinc-900">
           {tag && <span className="rounded bg-zinc-100 px-1.5 py-px text-[11px] font-semibold uppercase tracking-wide text-zinc-600">{tag}</span>}
@@ -382,7 +385,7 @@ function Section({ tag, title, description, children }: { tag?: string; title: s
         </legend>
         <p className="mt-1 text-[13px] leading-5 text-zinc-500">{description}</p>
       </div>
-      <div className="min-w-0">{children}</div>
+      <div className="@container min-w-0">{children}</div>
     </fieldset>
   );
 }
