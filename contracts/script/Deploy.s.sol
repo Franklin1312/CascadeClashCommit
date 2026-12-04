@@ -11,14 +11,12 @@ import {IProjectRegistry} from "../src/interfaces/IProjectRegistry.sol";
 
 /// @notice Deploys MockUSDC, ProjectRegistry, EventOracle, CommitmentEngine; wires oracle ↔ engine;
 ///         registers the attester (1-of-1); writes shared/addresses/<chainId>.json.
-/// @dev env: DEPLOYER_PRIVATE_KEY, and ATTESTER_ADDRESS or ATTESTER_PRIVATE_KEY (Anvil defaults on 31337).
+/// @dev env: DEPLOYER_PRIVATE_KEY (SIGNER=key) or DEPLOYER_ADDRESS (SIGNER=browser: MetaMask signs), and
+///      ATTESTER_ADDRESS or ATTESTER_PRIVATE_KEY. Anvil defaults on 31337.
 contract Deploy is CascadeScript {
     function run() external returns (Deployment memory d) {
-        uint256 deployerPk = _key("DEPLOYER_PRIVATE_KEY", ANVIL_0);
-        address deployer = vm.addr(deployerPk);
-        address attester = vm.envOr("ATTESTER_ADDRESS", address(0));
-        if (attester == address(0)) attester = vm.addr(_key("ATTESTER_PRIVATE_KEY", ANVIL_1));
-        _requireNotDevAccount("ATTESTER_ADDRESS", attester);
+        address deployer = _roleAddr("DEPLOYER", ANVIL_0);
+        address attester = _roleAddr("ATTESTER", ANVIL_1);
 
         // Logs are fetched from here; the deploy txs land at or after this block.
         d.deployBlock = block.number;
@@ -26,7 +24,7 @@ contract Deploy is CascadeScript {
         address[] memory attesters = new address[](1);
         attesters[0] = attester;
 
-        vm.startBroadcast(deployerPk);
+        _broadcastAs("DEPLOYER", ANVIL_0);
         d.usdc = new MockUSDC();
         d.registry = new ProjectRegistry();
         d.oracle = new EventOracle(deployer, attesters, 1);

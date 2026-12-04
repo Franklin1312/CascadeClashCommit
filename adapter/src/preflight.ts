@@ -48,22 +48,49 @@ const isAnvil = chain === "anvil";
 const chainId = CHAIN_IDS[chain];
 const eth = (wei: bigint) => `${Number(formatEther(wei)).toFixed(4)} ETH`;
 
-/** Address for a role's key (Anvil falls back to its dev account, like the scripts do). */
-function roleAddress(name: string, devIndex: number, required: boolean): Address | undefined {
-  const v = val(name);
-  if (!v) {
-    if (isAnvil) return ANVIL_DEV_ADDRESSES[devIndex];
-    add(required ? "fail" : "warn", name, required ? "not set" : "not set (optional)");
+// SIGNER: who signs the deploy + seed transactions (key: private keys in .env; browser: MetaMask; unlocked: Anvil).
+const signer = val("SIGNER") ?? "key";
+const keySigner = signer === "key";
+const seedCmd = keySigner ? "pnpm seed" : "pnpm seed:projects, then seed:b, then seed:c";
+
+/**
+ * A role's address from <ROLE>_ADDRESS or <ROLE>_PRIVATE_KEY, as the scripts resolve it (Anvil falls back to its
+ * dev account). `signs`: Deploy/Seed broadcast as this role, so with SIGNER=key its private key must be set.
+ */
+function roleAddress(role: string, devIndex: number, opts: { required: boolean; signs?: boolean }): Address | undefined {
+  const addrName = `${role}_ADDRESS`;
+  const keyName = `${role}_PRIVATE_KEY`;
+  const rawAddr = val(addrName);
+  const rawKey = val(keyName);
+  if (rawAddr && !isAddress(rawAddr)) {
+    add("fail", addrName, "not a 0x-prefixed 20-byte address");
     return undefined;
   }
-  if (!/^0x[0-9a-fA-F]{64}$/.test(v)) {
-    add("fail", name, "not a 0x-prefixed 32-byte hex private key");
+  if (rawKey && !/^0x[0-9a-fA-F]{64}$/.test(rawKey)) {
+    add("fail", keyName, "not a 0x-prefixed 32-byte hex private key");
     return undefined;
   }
-  const a = privateKeyToAddress(v as Hex);
+  const fromAddr = rawAddr as Address | undefined;
+  const fromKey = rawKey ? privateKeyToAddress(rawKey as Hex) : undefined;
+  if (fromAddr && fromKey && fromAddr.toLowerCase() !== fromKey.toLowerCase()) {
+    add("fail", addrName, `is not the address of ${keyName} (${fromKey}): fix or remove one`);
+    return undefined;
+  }
+  const a = fromAddr ?? fromKey ?? (isAnvil ? ANVIL_DEV_ADDRESSES[devIndex] : undefined);
+  if (!a) {
+    const missing = opts.signs && keySigner ? keyName : `${addrName} (or ${keyName})`;
+    add(opts.required ? "fail" : "warn", role, `${missing} not set${opts.required ? "" : " (optional)"}`);
+    return undefined;
+  }
   if (!isAnvil && isAnvilDevAddress(a)) {
-    add("fail", name, `${a} is a PUBLIC Anvil dev account: generate a fresh key (cast wallet new)`);
+    add("fail", role, `${a} is a PUBLIC Anvil dev account: use a fresh MetaMask account or key`);
     return undefined;
+  }
+  if (opts.signs && keySigner) {
+    const signsAs = fromKey ?? (isAnvil ? ANVIL_DEV_ADDRESSES[devIndex] : undefined);
+    if (!signsAs) add("fail", keyName, "not set: SIGNER=key signs with it (or set SIGNER=browser and sign in MetaMask)");
+    else if (signsAs.toLowerCase() !== a.toLowerCase())
+      add("fail", addrName, `SIGNER=key signs as ${signsAs} (the Anvil default), not ${a}: set ${keyName} or SIGNER=unlocked`);
   }
   return a;
 }
@@ -83,19 +110,33 @@ async function main() {
     add("fail", "adapter config", (err as Error).message);
   }
 
-  const deployer = roleAddress("DEPLOYER_PRIVATE_KEY", 0, true);
-  const attesterAddrEnv = val("ATTESTER_ADDRESS");
-  const attester =
-    attesterAddrEnv && isAddress(attesterAddrEnv) ? (attesterAddrEnv as Address) : roleAddress("ATTESTER_PRIVATE_KEY", 1, true);
-  const relayer = roleAddress("RELAYER_PRIVATE_KEY", 2, true);
-  const bMaint = roleAddress("B_MAINTAINER_PRIVATE_KEY", 3, true);
-  const contributor = roleAddress("CONTRIBUTOR_PRIVATE_KEY", 4, false);
-  const cMaint = roleAddress("C_MAINTAINER_PRIVATE_KEY", 5, true);
-  roleAddress("A_MAINTAINER_PRIVATE_KEY", 6, true);
+  if (!["key", "browser", "unlocked"].includes(signer)) add("fail", "SIGNER", `must be key, browser or unlocked, got "${signer}"`);
+  else if (signer === "unlocked" && !isAnvil) add("fail", "SIGNER", "unlocked works only on Anvil: use browser to sign with MetaMask");
+  else
+    add(
+      "ok",
+      "signer",
+      keySigner
+        ? "private keys in .env sign deploy + seed (SIGNER=key)"
+        : signer === "browser"
+          ? "MetaMask signs deploy + seed (SIGNER=browser); seed runs in 3 steps"
+          : "Anvil unlocked accounts sign deploy + seed (SIGNER=unlocked)",
+    );
+
+  const deployer = roleAddress("DEPLOYER", 0, { required: true, signs: true });
+  const attester = roleAddress("ATTESTER", 1, { required: true });
+  const relayer = roleAddress("RELAYER", 2, { required: true });
+  const bMaint = roleAddress("B_MAINTAINER", 3, { required: true, signs: true });
+  const contributor = roleAddress("CONTRIBUTOR", 4, { required: false });
+  const cMaint = roleAddress("C_MAINTAINER", 5, { required: true, signs: true });
+  const aMaint = roleAddress("A_MAINTAINER", 6, { required: true });
+  if (attester && relayer && attester.toLowerCase() === relayer.toLowerCase())
+    add("fail", "attester / relayer", "must be two different accounts");
 
   const b2 = val("B_MAINTAINER_2") ?? (isAnvil ? ANVIL_DEV_ADDRESSES[7] : undefined);
   if (!b2 || !isAddress(b2)) add("fail", "B_MAINTAINER_2", "not set to an address");
   else if (!isAnvil && isAnvilDevAddress(b2)) add("fail", "B_MAINTAINER_2", "PUBLIC Anvil dev account: anyone could approve B's claims");
+  else if (bMaint && b2.toLowerCase() === bMaint.toLowerCase()) add("fail", "B_MAINTAINER_2", "must differ from the B maintainer");
 
   const actors = [
     ["B maintainer", bMaint],
@@ -152,8 +193,8 @@ async function main() {
       if (deployer) {
         // Deploy + seed ≈ 9M gas; seed tops up each demo wallet + relayer to SEED_ETH_TOPUP_WEI.
         const topUp = BigInt(val("SEED_ETH_TOPUP_WEI") ?? parseEther("0.02").toString());
-        const wallets = [bMaint, cMaint, contributor, relayer, roleAddress("A_MAINTAINER_PRIVATE_KEY", 6, false)].filter(
-          (a): a is Address => !!a,
+        const wallets = [bMaint, cMaint, contributor, relayer, aMaint].filter(
+          (a): a is Address => !!a && a.toLowerCase() !== deployer.toLowerCase(),
         );
         const short = await Promise.all(wallets.map(async (a) => ((await balance(a)) < topUp ? topUp - (await balance(a)) : 0n)));
         const need = (gasPrice * 9_000_000n * 15n) / 10n + short.reduce((x, y) => x + y, 0n);
@@ -197,7 +238,7 @@ async function main() {
 
   const seed = getSeed(chainId);
   if (!seed) {
-    add("warn", "seed", `not seeded yet: run pnpm seed`);
+    add("warn", "seed", `not seeded yet: run ${seedCmd}`);
   } else {
     const repoA = repos[0][1] ?? "https://github.com/cascade-demo/library-a";
     const idA = await client.readContract({ address: d.projectRegistry, abi: projectRegistryAbi, functionName: "projectIdByRepo", args: [repoA] });

@@ -42,7 +42,11 @@ contract EngineTest is CascadeFixture {
         vm.prank(cMaint); // maintains C, not B
         vm.expectRevert(CommitmentEngine.NotMaintainer.selector);
         engine.createCommitment(
-            B, _upstream(A, T.EventType.CRITICAL_RELEASE), _claimCond(T.Severity.HIGH, 1), _act(T.ActionType.RELEASE_BOUNTY), 1
+            B,
+            _upstream(A, T.EventType.CRITICAL_RELEASE),
+            _claimCond(T.Severity.HIGH, 1),
+            _act(T.ActionType.RELEASE_BOUNTY),
+            1
         );
     }
 
@@ -50,7 +54,11 @@ contract EngineTest is CascadeFixture {
         vm.prank(bMaint);
         vm.expectRevert(CommitmentEngine.ZeroAmount.selector);
         engine.createCommitment(
-            B, _upstream(A, T.EventType.CRITICAL_RELEASE), _claimCond(T.Severity.HIGH, 1), _act(T.ActionType.RELEASE_BOUNTY), 0
+            B,
+            _upstream(A, T.EventType.CRITICAL_RELEASE),
+            _claimCond(T.Severity.HIGH, 1),
+            _act(T.ActionType.RELEASE_BOUNTY),
+            0
         );
     }
 
@@ -81,10 +89,14 @@ contract EngineTest is CascadeFixture {
         vm.startPrank(bMaint);
         // RELEASE_BOUNTY without a claim: nobody to pay.
         vm.expectRevert(CommitmentEngine.InvalidRule.selector);
-        engine.createCommitment(B, _upstream(A, T.EventType.CRITICAL_RELEASE), _autoCond(), _act(T.ActionType.RELEASE_BOUNTY), 1);
+        engine.createCommitment(
+            B, _upstream(A, T.EventType.CRITICAL_RELEASE), _autoCond(), _act(T.ActionType.RELEASE_BOUNTY), 1
+        );
         // MATCH_CLAIMANT on an upstream event: no source recipient.
         vm.expectRevert(CommitmentEngine.InvalidRule.selector);
-        engine.createCommitment(B, _upstream(A, T.EventType.CRITICAL_RELEASE), _autoCond(), _act(T.ActionType.MATCH_CLAIMANT), 1);
+        engine.createCommitment(
+            B, _upstream(A, T.EventType.CRITICAL_RELEASE), _autoCond(), _act(T.ActionType.MATCH_CLAIMANT), 1
+        );
         // MATCH_CLAIMANT with a claim.
         vm.expectRevert(CommitmentEngine.InvalidRule.selector);
         engine.createCommitment(B, _onExecuted(1), _claimCond(T.Severity.LOW, 1), _act(T.ActionType.MATCH_CLAIMANT), 1);
@@ -104,11 +116,19 @@ contract EngineTest is CascadeFixture {
         vm.startPrank(bMaint);
         vm.expectRevert(CommitmentEngine.InvalidApprovals.selector); // below project threshold (1)
         engine.createCommitment(
-            B, _upstream(A, T.EventType.CRITICAL_RELEASE), _claimCond(T.Severity.HIGH, 0), _act(T.ActionType.RELEASE_BOUNTY), 1
+            B,
+            _upstream(A, T.EventType.CRITICAL_RELEASE),
+            _claimCond(T.Severity.HIGH, 0),
+            _act(T.ActionType.RELEASE_BOUNTY),
+            1
         );
         vm.expectRevert(CommitmentEngine.InvalidApprovals.selector); // above maintainer count (2)
         engine.createCommitment(
-            B, _upstream(A, T.EventType.CRITICAL_RELEASE), _claimCond(T.Severity.HIGH, 3), _act(T.ActionType.RELEASE_BOUNTY), 1
+            B,
+            _upstream(A, T.EventType.CRITICAL_RELEASE),
+            _claimCond(T.Severity.HIGH, 3),
+            _act(T.ActionType.RELEASE_BOUNTY),
+            1
         );
         vm.stopPrank();
     }
@@ -120,7 +140,11 @@ contract EngineTest is CascadeFixture {
         vm.prank(bMaint);
         vm.expectRevert(CommitmentEngine.TooManySubscribers.selector);
         engine.createCommitment(
-            B, _upstream(A, T.EventType.CRITICAL_RELEASE), _claimCond(T.Severity.HIGH, 1), _act(T.ActionType.RELEASE_BOUNTY), 1
+            B,
+            _upstream(A, T.EventType.CRITICAL_RELEASE),
+            _claimCond(T.Severity.HIGH, 1),
+            _act(T.ActionType.RELEASE_BOUNTY),
+            1
         );
     }
 
@@ -130,7 +154,11 @@ contract EngineTest is CascadeFixture {
         vm.prank(poor);
         vm.expectRevert(); // ERC20InsufficientAllowance
         engine.createCommitment(
-            p, _upstream(A, T.EventType.CRITICAL_RELEASE), _claimCond(T.Severity.HIGH, 1), _act(T.ActionType.RELEASE_BOUNTY), 1
+            p,
+            _upstream(A, T.EventType.CRITICAL_RELEASE),
+            _claimCond(T.Severity.HIGH, 1),
+            _act(T.ActionType.RELEASE_BOUNTY),
+            1
         );
     }
 

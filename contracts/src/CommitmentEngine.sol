@@ -142,7 +142,9 @@ contract CommitmentEngine is ICommitmentEngine, ReentrancyGuard {
     /// @notice Submit work (e.g. a migration PR) against a TRIGGERED / CLAIMED commitment. Claimant = msg.sender.
     function submitClaim(uint256 id, string calldata prUrl) external nonReentrant {
         CascadeTypes.Commitment storage c = _get(id);
-        if (c.state != CascadeTypes.State.TRIGGERED && c.state != CascadeTypes.State.CLAIMED) revert InvalidState(c.state);
+        if (c.state != CascadeTypes.State.TRIGGERED && c.state != CascadeTypes.State.CLAIMED) {
+            revert InvalidState(c.state);
+        }
         if (block.timestamp > c.condition.deadline) revert DeadlinePassed();
         if (!c.condition.requiresClaim) revert ClaimNotRequired();
         if (bytes(prUrl).length == 0) revert EmptyPrUrl();
@@ -205,7 +207,9 @@ contract CommitmentEngine is ICommitmentEngine, ReentrancyGuard {
         CascadeTypes.Commitment storage c = _get(id);
         if (msg.sender != c.funder) revert NotFunder();
         if (block.timestamp <= c.condition.deadline) revert DeadlineNotPassed();
-        if (c.state == CascadeTypes.State.EXECUTED || c.state == CascadeTypes.State.REFUNDED) revert InvalidState(c.state);
+        if (c.state == CascadeTypes.State.EXECUTED || c.state == CascadeTypes.State.REFUNDED) {
+            revert InvalidState(c.state);
+        }
 
         uint256 amount = c.amount;
         c.state = CascadeTypes.State.REFUNDED;
@@ -238,7 +242,8 @@ contract CommitmentEngine is ICommitmentEngine, ReentrancyGuard {
         CascadeTypes.Commitment storage c = _get(id);
         if (
             block.timestamp > c.condition.deadline
-                && (c.state == CascadeTypes.State.ACTIVE || c.state == CascadeTypes.State.TRIGGERED
+                && (c.state == CascadeTypes.State.ACTIVE
+                    || c.state == CascadeTypes.State.TRIGGERED
                     || c.state == CascadeTypes.State.CLAIMED)
         ) return CascadeTypes.State.EXPIRED;
         return c.state;
@@ -271,7 +276,8 @@ contract CommitmentEngine is ICommitmentEngine, ReentrancyGuard {
             CascadeTypes.Commitment storage c = _commitments[id];
             if (c.state != CascadeTypes.State.ACTIVE) continue;
             if (block.timestamp > c.condition.deadline) continue;
-            if (c.trigger.kind == CascadeTypes.TriggerKind.UPSTREAM_EVENT && severity < uint8(c.condition.minSeverity)) {
+            if (c.trigger.kind == CascadeTypes.TriggerKind.UPSTREAM_EVENT && severity < uint8(c.condition.minSeverity))
+            {
                 continue;
             }
 
