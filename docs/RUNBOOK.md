@@ -38,6 +38,40 @@ Attester and relayer **must** differ. B maintainer, C maintainer and contributor
 
 **Browsers.** Create three Chrome profiles: B maintainer, Contributor, C maintainer. Install MetaMask in each, enable *Show test networks*, select **Sepolia**, and import that role's key. On Sepolia the web app offers browser wallets only, not the Anvil demo accounts.
 
+## 1b. Or: sign deploy and seed with MetaMask (`SIGNER=browser`)
+
+With `SIGNER=browser`, no deployer or maintainer private key is stored on disk. Each deploy or seed run starts a local page at `http://localhost:9545`. You connect MetaMask there and approve every transaction. The adapter still needs `ATTESTER_PRIVATE_KEY` and `RELAYER_PRIVATE_KEY`, because it signs webhook attestations unattended, with nobody there to click approve.
+
+1. **Accounts.** In MetaMask (*Show test networks* on, **Sepolia** selected), create or pick these accounts. Put each address in `.env`:
+
+   | Role | `.env` variable | May reuse |
+   |---|---|---|
+   | Deployer / contract owner | `DEPLOYER_ADDRESS` | – |
+   | Library A maintainer | `A_MAINTAINER_ADDRESS` | the deployer |
+   | Project B maintainer | `B_MAINTAINER_ADDRESS` | – |
+   | Project B maintainer #2 | `B_MAINTAINER_2` | the deployer |
+   | Project C maintainer | `C_MAINTAINER_ADDRESS` | – |
+   | Contributor | `CONTRIBUTOR_ADDRESS` | – |
+
+   B maintainer, C maintainer and contributor must still be three different accounts. For the attester and relayer, run `cast wallet new --number 2` and put the two keys in `ATTESTER_PRIVATE_KEY` and `RELAYER_PRIVATE_KEY`.
+2. **`.env`.** Set `SIGNER=browser` and add the addresses. **Delete** the `DEPLOYER_`, `A_MAINTAINER_`, `B_MAINTAINER_`, `C_MAINTAINER_` and `CONTRIBUTOR_PRIVATE_KEY` lines. If a role has both an address and a key, they must match, and Anvil's public keys are refused off chain 31337. Fund only the deployer (§2).
+3. **Deploy and seed** (§3). Switch the MetaMask account between runs; each run prints the account it needs:
+
+   ```bash
+   pnpm preflight        # ✅ signer: MetaMask signs deploy + seed
+   pnpm deploy:sepolia   # account: deployer      (4 contracts + setEngine)
+   pnpm seed:projects    # account: deployer      (3 projects, 2 MockUSDC mints, gas top-ups)
+   pnpm seed:b           # account: B maintainer  (A → B dependency, approve, B#1)
+   pnpm seed:c           # account: C maintainer  (A → C dependency, approve, C#1); writes 11155111.seed.json
+   pnpm preflight        # all ✅
+   ```
+
+- Keep the terminal and the `localhost:9545` tab open until the run ends. `--slow` sends one transaction at a time, so approve each MetaMask prompt as it appears.
+- **Wrong account or rejected prompt?** Nothing is lost. Switch accounts and run the same step again: each step reads from the chain what earlier steps did. `seed:c` refuses to run before `seed:b` (with `SEED_CREATE_B1=true`), and `seed:projects` refuses a deployment that is already seeded.
+- Port 9545 is busy? Set `BROWSER_WALLET_PORT` in `.env`.
+- **Rehearse without MetaMask:** on Anvil, `SIGNER=unlocked` runs the same steps, signed by Anvil's unlocked dev accounts. In `.env` set `CHAIN=anvil` and `SIGNER=unlocked`, then run `pnpm deploy:local`, `pnpm seed:projects`, `pnpm seed:b` and `pnpm seed:c`.
+- On stage nothing changes: the B maintainer, contributor and C maintainer act in the web app from MetaMask (§1 *Browsers*). If all three accounts live in one MetaMask, a single browser profile works too: switch accounts between beats.
+
 ## 2. Faucets
 
 Each faucet drips about 0.05–0.1 Sepolia ETH a day, so collect a day ahead. Fund only the deployer: the seed tops up everyone else (`SEED_ETH_TOPUP_WEI`, default 0.02 ETH each).
@@ -56,7 +90,7 @@ Limits change often, so check each page. Test USDC needs no faucet: MockUSDC is 
 
 ```bash
 cp .env.example .env
-# CHAIN=sepolia, SEPOLIA_RPC_URL, ETHERSCAN_API_KEY, every key from §1,
+# CHAIN=sepolia, SEPOLIA_RPC_URL, ETHERSCAN_API_KEY, every key from §1 (or SIGNER=browser + the addresses from §1b),
 # REPO_A/B/C_URL (§4), GITHUB_WEBHOOK_SECRET and DEMO_SECRET (openssl rand -hex 24)
 pnpm install && pnpm build:contracts
 pnpm preflight              # before deploy: keys, RPC, Etherscan key, deployer gas budget
@@ -64,6 +98,8 @@ pnpm deploy:sepolia         # ≈ 2 min + Etherscan verification; writes shared/
 pnpm seed                   # ≈ 4 min (--slow: one receipt at a time); writes 11155111.seed.json
 pnpm preflight              # after deploy: contracts, attester, repos, balances: all ✅
 ```
+
+With `SIGNER=browser`, replace `pnpm seed` with `pnpm seed:projects`, `pnpm seed:b` and `pnpm seed:c`, switching MetaMask accounts between them (§1b).
 
 - **Seed mode:** `SEED_CREATE_B1=true` arms B#1 in the seed (simplest; the Phase 5 check). `SEED_CREATE_B1=false` leaves B#1 to be built live in `/commitments/new` on stage (the demo script). C#1 then watches the next id, so nobody may create another commitment first.
 - **Commit** `shared/addresses/11155111.json` and `11155111.seed.json`. They're public addresses, and a hosted web build needs them.
@@ -131,6 +167,7 @@ Use a **new tag every run**. GitHub won't publish the same tag twice, and the or
 
 ```bash
 pnpm deploy:sepolia && pnpm seed && pnpm preflight
+# SIGNER=browser: pnpm deploy:sepolia, then seed:projects, seed:b, seed:c (§1b), then pnpm preflight
 # restart (or redeploy) the adapter; commit + push shared/addresses/11155111*.json and redeploy the web
 ```
 
@@ -146,7 +183,7 @@ Budget about 10 minutes, including the web redeploy, and do the final reset at l
 
 ## 9. Checklists
 
-**T-1 day:** faucet ETH collected · repos, PR and webhook created · `pnpm deploy:sepolia && pnpm seed` · hosted adapter and web deployed · one full rehearsal with a real release · video recorded.
+**T-1 day:** faucet ETH collected · repos, PR and webhook created · `pnpm deploy:sepolia && pnpm seed` (or the §1b steps) · hosted adapter and web deployed · one full rehearsal with a real release · video recorded.
 
 **T-30 min:** reset (§7) · `pnpm preflight` with no ❌ · the three browser profiles on Sepolia with the right accounts · GitHub *Recent Deliveries* shows the last delivery green · Anvil backup laptop up.
 
@@ -169,3 +206,7 @@ Budget about 10 minutes, including the web redeploy, and do the final reset at l
 | Preflight: *another commitment took id N* | someone created a commitment before live B#1 | redeploy and seed |
 | Simulate returns **503** / **401** | `DEMO_SECRET` unset on adapter / different on web | set the same value on both |
 | Wallet tx fails *insufficient funds* | maintainer out of Sepolia ETH | send ETH from the deployer, or rerun the faucet |
+| `SIGNER=browser`: the run waits and nothing happens in MetaMask | the `localhost:9545` page isn't open or connected | open `http://localhost:9545`, connect, keep the tab open; port busy → `BROWSER_WALLET_PORT` |
+| `SIGNER=browser`: forge has no wallet for the address, or *the signer is not a Project B/C maintainer* | MetaMask is on a different account from the one the run printed | switch MetaMask to that account and run the same step again |
+| *wallet signs as one account per run* | `pnpm seed` with `SIGNER=browser` | run `pnpm seed:projects`, `seed:b`, `seed:c` |
+| *X_ADDRESS is not the address of X_PRIVATE_KEY* | an old key line left next to the new MetaMask address | delete the `*_PRIVATE_KEY` line (browser mode) or fix the address |

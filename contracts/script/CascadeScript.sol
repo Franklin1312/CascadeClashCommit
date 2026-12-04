@@ -8,9 +8,17 @@ import {EventOracle} from "../src/EventOracle.sol";
 import {CommitmentEngine} from "../src/CommitmentEngine.sol";
 import {CascadeTypes as T} from "../src/CascadeTypes.sol";
 
-/// @notice Shared helpers for Deploy / Seed / Scenario: env keys, deployment JSON, formatting.
+/// @notice Shared helpers for Deploy / Seed / Scenario: env keys, signing mode, deployment JSON, formatting.
 /// @dev On Anvil (31337) every key falls back to Anvil's public dev accounts, so scripts work without a .env.
-///      On any other chain every key is required from the environment.
+///      On any other chain every key (or, with a wallet signer, every role address) is required from the environment.
+///
+///      SIGNER picks who signs Deploy / Seed transactions:
+///        key (default)  each role's <ROLE>_PRIVATE_KEY signs.
+///        browser        a browser wallet (MetaMask) signs: the scripts need only <ROLE>_ADDRESS, and
+///                       scripts/forge-script.mjs starts forge with `--browser --sender <address>`.
+///                       One wallet account per run, so Seed runs in steps.
+///        unlocked       Anvil only: Anvil's unlocked accounts sign (`--unlocked --sender`), which runs the
+///                       browser path end to end without a wallet.
 abstract contract CascadeScript is Script {
     // Anvil default accounts (PUBLIC test keys: never use on a real network).
     uint256 internal constant ANVIL_0 = 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80; // deployer
@@ -76,12 +84,74 @@ abstract contract CascadeScript is Script {
             0xa0Ee7A142d267C1f36714E4a8F75612F20a79720
         ];
         for (uint256 i; i < dev.length; ++i) {
-            if (a == dev[i]) revert(string.concat(name, " is an Anvil PUBLIC dev account: never use it off chain 31337"));
+            if (a == dev[i]) {
+                revert(string.concat(name, " is an Anvil PUBLIC dev account: never use it off chain 31337"));
+            }
         }
     }
 
     function _str(string memory name, string memory dflt) internal view returns (string memory) {
         return vm.envOr(name, dflt);
+    }
+
+    // ───────────────────────── signing ─────────────────────────
+
+    /// @dev True when role private keys sign (SIGNER=key or unset); false for a wallet (browser | unlocked).
+    function _signsWithKeys() internal view returns (bool) {
+        return _parseSigner(vm.envOr("SIGNER", string("")), _isAnvil());
+    }
+
+    function _parseSigner(string memory mode, bool anvil) internal pure returns (bool keys) {
+        bytes32 h = keccak256(bytes(mode));
+        if (h == keccak256("") || h == keccak256("key")) return true;
+        if (h == keccak256("browser")) return false;
+        if (h == keccak256("unlocked")) {
+            require(anvil, "SIGNER=unlocked works only on Anvil (31337): use SIGNER=browser to sign with MetaMask");
+            return false;
+        }
+        revert(string.concat("SIGNER must be key, browser or unlocked, got \"", mode, "\""));
+    }
+
+    /// @dev A role's address from <ROLE>_ADDRESS or <ROLE>_PRIVATE_KEY (both set: they must agree), else address(0).
+    ///      Anvil's public dev accounts are refused off chain 31337.
+    function _envRoleAddr(string memory role) internal view returns (address a) {
+        string memory addrName = string.concat(role, "_ADDRESS");
+        string memory keyName = string.concat(role, "_PRIVATE_KEY");
+        a = vm.envOr(addrName, address(0));
+        uint256 pk = vm.envOr(keyName, uint256(0));
+        if (pk != 0) {
+            address fromKey = vm.addr(pk);
+            if (a == address(0)) {
+                a = fromKey;
+            } else if (a != fromKey) {
+                revert(string.concat(addrName, " is not the address of ", keyName, ": fix or remove one"));
+            }
+        }
+        if (a != address(0)) _requireNotDevAccount(role, a);
+    }
+
+    /// @dev Like _envRoleAddr, but required: Anvil falls back to its dev account `anvilDefault`.
+    function _roleAddr(string memory role, uint256 anvilDefault) internal view returns (address a) {
+        a = _envRoleAddr(role);
+        if (a != address(0)) return a;
+        if (_isAnvil()) return vm.addr(anvilDefault);
+        revert(string.concat("Set ", role, "_ADDRESS (or ", role, "_PRIVATE_KEY) in .env"));
+    }
+
+    /// @dev Starts broadcasting as `role`. SIGNER=key signs with <ROLE>_PRIVATE_KEY; a wallet signer broadcasts as
+    ///      the role's address, which must be the account forge was started with (forge-script.mjs passes --sender).
+    function _broadcastAs(string memory role, uint256 anvilDefault) internal returns (address who) {
+        who = _roleAddr(role, anvilDefault);
+        if (_signsWithKeys()) {
+            uint256 pk = _key(string.concat(role, "_PRIVATE_KEY"), anvilDefault);
+            require(
+                vm.addr(pk) == who,
+                string.concat(role, "_ADDRESS is not the address of ", role, "_PRIVATE_KEY (or its Anvil default)")
+            );
+            vm.startBroadcast(pk);
+        } else {
+            vm.startBroadcast(who);
+        }
     }
 
     // ───────────────────────── deployment files ─────────────────────────

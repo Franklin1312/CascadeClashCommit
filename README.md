@@ -472,14 +472,15 @@ The root `.env` (from [.env.example](.env.example)) is read by the forge scripts
 | Group | Keys | Purpose |
 |---|---|---|
 | Chain and RPC | `CHAIN`, `ANVIL_RPC_URL`, `SEPOLIA_RPC_URL`, `ETHERSCAN_API_KEY`, `VERIFY` | Which chain to use (`anvil` or `sepolia`), its RPC URL, and contract verification for Sepolia deploys |
-| Deployer, attester, relayer | `DEPLOYER_PRIVATE_KEY`, `ATTESTER_PRIVATE_KEY`, optional `ATTESTER_ADDRESS`, `RELAYER_PRIVATE_KEY` | Deploys and owns the oracle; signs attestations; submits them and pays gas. Attester and relayer must differ. |
-| Demo roles | `A_MAINTAINER_PRIVATE_KEY`, `B_MAINTAINER_PRIVATE_KEY`, `B_MAINTAINER_2`, `C_MAINTAINER_PRIVATE_KEY`, `CONTRIBUTOR_PRIVATE_KEY` | Actors used by the seed and scenario scripts |
+| Signing mode | `SIGNER`, optional `BROWSER_WALLET_PORT` | Who signs deploy and seed: `key` (default, the private keys below), `browser` (MetaMask through forge's browser wallet; roles need only addresses) or `unlocked` (Anvil's unlocked accounts, local only) |
+| Deployer, attester, relayer | `DEPLOYER_PRIVATE_KEY` or `DEPLOYER_ADDRESS`, `ATTESTER_PRIVATE_KEY`, optional `ATTESTER_ADDRESS`, `RELAYER_PRIVATE_KEY` | Deploys and owns the oracle; signs attestations; submits them and pays gas. Attester and relayer must differ, and the adapter always needs their two keys. |
+| Demo roles | `A_`, `B_` and `C_MAINTAINER_PRIVATE_KEY` or `_ADDRESS`, `B_MAINTAINER_2`, `CONTRIBUTOR_PRIVATE_KEY` or `CONTRIBUTOR_ADDRESS` | Actors used by the seed and scenario scripts. With `SIGNER=browser` the addresses are enough; if both are set they must match. |
 | Repos | `REPO_A_URL`, `REPO_B_URL`, `REPO_C_URL` | GitHub repos registered by the seed. A release counts only if its repo matches a registered URL. |
 | Seed options | `SEED_CREATE_B1`, `SEED_ETH_TOPUP_WEI`, `SCENARIO_PR_URL` | Whether the seed creates B#1 (see Flow 2); Sepolia gas top-ups; the PR URL the scenario claims with |
 | Adapter | `ADAPTER_PORT`, `GITHUB_WEBHOOK_SECRET`, `DEMO_SECRET`, `CORS_ORIGINS` | Port (8787); webhook HMAC secret (unset: webhook answers 503); `x-demo-secret` for `/simulate`; allowed web origins |
 | Webhook forwarding | `SMEE_URL` | Your smee.io channel for `pnpm webhook:forward` |
 
-The private keys shipped in `.env.example` are **Anvil's public dev keys**, safe only on local chain 31337. The forge scripts, the adapter and `pnpm preflight` refuse Anvil's public keys and addresses on any other chain. For Sepolia, generate fresh keys (`cast wallet new`) and follow [docs/RUNBOOK.md](docs/RUNBOOK.md).
+The private keys shipped in `.env.example` are **Anvil's public dev keys**, safe only on local chain 31337. The forge scripts, the adapter and `pnpm preflight` refuse Anvil's public keys and addresses on any other chain. For Sepolia, either generate fresh keys (`cast wallet new`) or set `SIGNER=browser` and approve each deploy and seed transaction in MetaMask, so no deployer or maintainer key is stored on disk. Both paths are in [docs/RUNBOOK.md](docs/RUNBOOK.md) (§1 and §1b).
 
 The web app reads only `web/.env.local` (from [web/.env.example](web/.env.example)):
 
@@ -510,6 +511,9 @@ Run from the repository root:
 | `pnpm deploy:local` | Deploys to local Anvil and writes `shared/addresses/31337.json` |
 | `pnpm deploy:sepolia` | Deploys to Sepolia. Adds `--verify` (needs `ETHERSCAN_API_KEY`) unless `VERIFY=false`; extra flags such as `--resume` pass through |
 | `pnpm seed` | Seeds the demo projects and commitments; writes `shared/addresses/<chainId>.seed.json` |
+| `pnpm seed:projects` | Seed step 1, signed by the deployer: registers the three projects, mints MockUSDC and (on Sepolia) tops up gas. Used with `SIGNER=browser`, one MetaMask account per step |
+| `pnpm seed:b` | Seed step 2, signed by the Project B maintainer: adds the A → B dependency and, if `SEED_CREATE_B1`, creates B#1 |
+| `pnpm seed:c` | Seed step 3, signed by the Project C maintainer: adds the A → C dependency, creates C#1 and writes the seed file |
 | `pnpm scenario` | Scripted offline end-to-end run on Anvil, after deploy and seed |
 | `pnpm typecheck` | Type-checks every workspace |
 | `pnpm sync:shared` | Regenerates `shared/abi` and `shared/addresses/index.ts` from the contract build |
