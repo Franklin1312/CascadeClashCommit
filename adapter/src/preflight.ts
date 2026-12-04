@@ -168,12 +168,12 @@ async function main() {
     add("fail", "RPC", "SEPOLIA_RPC_URL not set");
     return;
   }
-  const client = createPublicClient({ chain: CASCADE_CHAINS[chain], transport: http(rpcUrl, { timeout: 10_000, retryCount: 1 }) });
+  const client = createPublicClient({ chain: CASCADE_CHAINS[chain], transport: http(rpcUrl, { timeout: 20_000, retryCount: 1 }) });
   let gasPrice: bigint;
   try {
     const [got, gp] = await Promise.all([client.getChainId(), client.getGasPrice()]);
     if (got !== chainId) {
-      add("fail", "RPC", `${rpcUrl.replace(/\/v2\/.+$/, "/v2/…")} is chain ${got}, expected ${chainId}`);
+      add("fail", "RPC", `${isAnvil ? "ANVIL_RPC_URL" : "SEPOLIA_RPC_URL"} is chain ${got}, expected ${chainId}`);
       return;
     }
     gasPrice = gp;
