@@ -62,7 +62,7 @@ contract Seed is CascadeScript {
     /// @dev Projects + faucet. The deployer pays gas; registration is permissionless.
     function _stepProjects() private {
         require(
-            d.registry.projectIdByRepo(repoA) == 0,
+            d.engine.commitmentCount() == 0,
             "Seed: this deployment is already seeded. Redeploy first for a fresh run."
         );
         address aMaint = _roleAddr("A_MAINTAINER", ANVIL_6);
@@ -80,11 +80,11 @@ contract Seed is CascadeScript {
         cm[0] = cMaint;
 
         address deployer = _broadcastAs("DEPLOYER", ANVIL_0);
-        s.libraryA = d.registry.registerProject("Library A", repoA, am, 1);
-        s.projectB = d.registry.registerProject("Project B", repoB, bm, 1);
-        s.projectC = d.registry.registerProject("Project C", repoC, cm, 1);
-        d.usdc.mint(bMaint, FAUCET);
-        d.usdc.mint(cMaint, FAUCET);
+        s.libraryA = _registerOnce("Library A", repoA, am);
+        s.projectB = _registerOnce("Project B", repoB, bm);
+        s.projectC = _registerOnce("Project C", repoC, cm);
+        if (d.usdc.balanceOf(bMaint) < FAUCET) d.usdc.mint(bMaint, FAUCET);
+        if (d.usdc.balanceOf(cMaint) < FAUCET) d.usdc.mint(cMaint, FAUCET);
         if (!_isAnvil()) _topUpGas(deployer, [bMaint, cMaint, aMaint]);
         vm.stopBroadcast();
 
@@ -93,6 +93,21 @@ contract Seed is CascadeScript {
         console2.log("Project B  id", s.projectB, repoB);
         console2.log("Project C  id", s.projectC, repoC);
         console2.log("Minted", _fmt(FAUCET), "each to the B and C maintainers");
+    }
+
+    /// @dev Registers a project, or reuses the one an interrupted run already registered for this repo.
+    function _registerOnce(string memory name, string memory repo, address[] memory maintainers)
+        private
+        returns (uint256 id)
+    {
+        id = d.registry.projectIdByRepo(repo);
+        if (id == 0) return d.registry.registerProject(name, repo, maintainers, 1);
+        for (uint256 i; i < maintainers.length; ++i) {
+            require(
+                d.registry.isMaintainer(id, maintainers[i]),
+                string.concat("Seed: ", name, " is registered with other maintainers. Redeploy first.")
+            );
+        }
     }
 
     /// @dev Project B depends on A and (optionally) arms B#1.

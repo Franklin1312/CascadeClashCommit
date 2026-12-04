@@ -53,7 +53,7 @@ With `SIGNER=browser`, no deployer or maintainer private key is stored on disk. 
    | Project C maintainer | `C_MAINTAINER_ADDRESS` | – |
    | Contributor | `CONTRIBUTOR_ADDRESS` | – |
 
-   B maintainer, C maintainer and contributor must still be three different accounts. For the attester and relayer, run `cast wallet new --number 2` and put the two keys in `ATTESTER_PRIVATE_KEY` and `RELAYER_PRIVATE_KEY`.
+   B maintainer, C maintainer and contributor must still be three different accounts. `DEPLOYER_`, `A_MAINTAINER_`, `B_MAINTAINER_`, `C_MAINTAINER_ADDRESS` and `B_MAINTAINER_2` are required; `CONTRIBUTOR_ADDRESS` is optional, but set it before `seed:projects` so it gets the gas top-up. The attester and relayer are not MetaMask-signed: `ATTESTER_PRIVATE_KEY` and `RELAYER_PRIVATE_KEY` hold two different, dedicated keys used for nothing else.
 2. **`.env`.** Set `SIGNER=browser` and add the addresses. **Delete** the `DEPLOYER_`, `A_MAINTAINER_`, `B_MAINTAINER_`, `C_MAINTAINER_` and `CONTRIBUTOR_PRIVATE_KEY` lines. If a role has both an address and a key, they must match, and Anvil's public keys are refused off chain 31337. Fund only the deployer (§2).
 3. **Deploy and seed** (§3). Switch the MetaMask account between runs; each run prints the account it needs:
 
@@ -67,7 +67,7 @@ With `SIGNER=browser`, no deployer or maintainer private key is stored on disk. 
    ```
 
 - Keep the terminal and the `localhost:9545` tab open until the run ends. `--slow` sends one transaction at a time, so approve each MetaMask prompt as it appears.
-- **Wrong account or rejected prompt?** Nothing is lost. Switch accounts and run the same step again: each step reads from the chain what earlier steps did. `seed:c` refuses to run before `seed:b` (with `SEED_CREATE_B1=true`), and `seed:projects` refuses a deployment that is already seeded.
+- **Wrong account or rejected prompt?** Nothing is lost. Switch accounts and run the same step again: each step reads from the chain what earlier steps did. `seed:c` refuses to run before `seed:b` (with `SEED_CREATE_B1=true`), and `seed:projects` resumes an interrupted run (it skips registrations and mints that landed) and refuses a deployment that already has a commitment. If forge reports that the previous broadcast has unfinished operations, add `--start-fresh` (for example `pnpm seed:projects --start-fresh`).
 - Port 9545 is busy? Set `BROWSER_WALLET_PORT` in `.env`.
 - **Rehearse without MetaMask:** on Anvil, `SIGNER=unlocked` runs the same steps, signed by Anvil's unlocked dev accounts. In `.env` set `CHAIN=anvil` and `SIGNER=unlocked`, then run `pnpm deploy:local`, `pnpm seed:projects`, `pnpm seed:b` and `pnpm seed:c`.
 - On stage nothing changes: the B maintainer, contributor and C maintainer act in the web app from MetaMask (§1 *Browsers*). If all three accounts live in one MetaMask, a single browser profile works too: switch accounts between beats.
@@ -89,7 +89,7 @@ Limits change often, so check each page. Test USDC needs no faucet: MockUSDC is 
 ## 3. Deploy to Sepolia
 
 ```bash
-cp .env.example .env
+cp -n .env.example .env      # -n keeps an existing .env
 # CHAIN=sepolia, SEPOLIA_RPC_URL, ETHERSCAN_API_KEY, every key from §1 (or SIGNER=browser + the addresses from §1b),
 # REPO_A/B/C_URL (§4), GITHUB_WEBHOOK_SECRET and DEMO_SECRET (openssl rand -hex 24)
 pnpm install && pnpm build:contracts
@@ -202,6 +202,7 @@ Budget about 10 minutes, including the web redeploy, and do the final reset at l
 | Feed stuck at *attest() pending* | relayer out of gas, or Sepolia congested | preflight → relayer gas; send it ETH; wait one or two blocks |
 | `/sandbox` adapter **Offline** | adapter down, or CORS | start it; add the web origin to `CORS_ORIGINS` |
 | UI: *Cannot read the chain … Cannot decode zero data* | `NEXT_PUBLIC_CHAIN` doesn't match the RPC (for example sepolia against Anvil) | fix `web/.env.local` or the host env, restart or redeploy the web |
+| Preflight: *RPC unreachable: … took too long* | endpoint slower than 20 s per request, or blocked by the network | try another `SEPOLIA_RPC_URL` provider or another network (VPN off, hotspot) |
 | Preflight: *points at empty addresses* | chain reset or wrong RPC | redeploy and seed |
 | Preflight: *another commitment took id N* | someone created a commitment before live B#1 | redeploy and seed |
 | Simulate returns **503** / **401** | `DEMO_SECRET` unset on adapter / different on web | set the same value on both |
