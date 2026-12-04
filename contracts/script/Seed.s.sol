@@ -62,8 +62,7 @@ contract Seed is CascadeScript {
     /// @dev Projects + faucet. The deployer pays gas; registration is permissionless.
     function _stepProjects() private {
         require(
-            d.engine.commitmentCount() == 0,
-            "Seed: this deployment is already seeded. Redeploy first for a fresh run."
+            d.engine.commitmentCount() == 0, "Seed: this deployment is already seeded. Redeploy first for a fresh run."
         );
         address aMaint = _roleAddr("A_MAINTAINER", ANVIL_6);
         address bMaint = _roleAddr("B_MAINTAINER", ANVIL_3);
