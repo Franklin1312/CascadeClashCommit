@@ -20,6 +20,30 @@ Design doc: [docs/PS-BLK-01-MVP-Design.md](docs/PS-BLK-01-MVP-Design.md) · Runb
 
 ---
 
+## Submission summary
+
+**Chosen vertical:** blockchain, problem statement PS-BLK-01 "Chain of Consequences". The users are open-source project maintainers (who fund and approve) and contributors (who fix and get paid).
+
+**Approach and logic:** each incident-response policy is a WHEN / IF / THEN rule with its funds locked in escrow. The contracts decide from context:
+
+- **Which event:** only commitments watching that project and event type react.
+- **How severe:** an event below the rule's minimum severity is ignored.
+- **State and time:** only active, unexpired commitments trigger.
+- **Who is acting:** only the owner project's maintainers approve, and never their own claim.
+- **What happens next:** a payout can trigger further commitments, up to depth 3.
+
+The logic is deterministic on-chain rules. No AI model makes any decision.
+
+**How it works:** GitHub release → adapter verifies and signs it → `EventOracle` checks the signature → `CommitmentEngine` triggers matching rules → contributor claims with a PR → maintainers approve → escrow pays out and cascades. See [Cascading, atomic execution](#cascading-atomic-execution).
+
+**Assumptions:**
+
+- Maintainers review the PR themselves; the contract does not check that it was merged.
+- The attester set is trusted to report releases honestly. The demo uses one attester.
+- A release is critical if its tag ends in `-critical`, or its title or body contains `[critical]`.
+- MockUSDC on a local chain stands in for real money.
+- INR estimates are planning figures, not an exchange rate.
+
 ## The problem
 
 Modern software is built on open-source libraries. When an upstream library ships a critical release (a security fix or a breaking change), every downstream project has to migrate, and quickly.
