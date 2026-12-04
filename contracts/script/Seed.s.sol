@@ -226,7 +226,9 @@ contract Seed is CascadeScript {
             [maintainers[0], maintainers[1], maintainers[2], _envRoleAddr("CONTRIBUTOR"), _envRoleAddr("RELAYER")];
         for (uint256 i; i < who.length; ++i) {
             if (who[i] != address(0) && who[i] != deployer && who[i].balance < target) {
-                payable(who[i]).transfer(target - who[i].balance);
+                // Not transfer(): its 2300 gas stipend is too little for smart (EIP-7702 delegated) accounts.
+                (bool sent,) = payable(who[i]).call{value: target - who[i].balance}("");
+                require(sent, "Seed: gas top-up failed");
             }
         }
     }
