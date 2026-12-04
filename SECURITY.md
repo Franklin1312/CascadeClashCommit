@@ -51,3 +51,7 @@ Every mitigation below is enforced in code. The right-hand column names the test
 ## Static analysis and checks
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push to `main` and on every pull request. It runs `forge fmt --check`, `forge lint`, `forge build --sizes`, the full Foundry suite (unit, fuzz and invariant tests), coverage, the TypeScript type checks, the vitest suites, ESLint, the production web build, and an end-to-end run on Anvil (deploy, seed, then the official scenario).
+
+## Known dependency advisories
+
+`pnpm audit --prod` still reports two high-severity advisories in transitive dependencies (`zod` and `decode-uri-component`). They are not overridden here, because forcing newer major or minor lines risks breaking the wallet libraries that depend on them. CI prints the audit on every run.
