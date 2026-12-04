@@ -45,6 +45,9 @@ jobs:
       - name: forge test
         run: forge test -vv
 
+      - name: Gas report
+        run: forge test --gas-report
+
       - name: Coverage (src only)
         run: |
           forge coverage --report summary --no-match-coverage "(script|test)/" | tee coverage.txt
@@ -69,6 +72,10 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
+
+      - name: Dependency audit (report only)
+        run: pnpm audit --prod --audit-level high
+        continue-on-error: true
 
       - name: Typecheck (shared, adapter, web)
         run: pnpm typecheck

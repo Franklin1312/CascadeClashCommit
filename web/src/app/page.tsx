@@ -1,15 +1,19 @@
 "use client";
 
 import { State } from "@cascade/shared";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ActivityList, AdapterStatus } from "@/components/ActivityFeed";
 import { CommitmentsTable } from "@/components/CommitmentsTable";
-import { EcosystemGraph, GraphLegend } from "@/components/graph/EcosystemGraph";
+import { GraphLegend } from "@/components/graph/GraphLegend";
 import { Icon } from "@/components/icons";
 import { ButtonLink, Card, CardHeader, EmptyState, Page, PageHeader, Stat } from "@/components/ui";
 import { useCascade } from "@/lib/cascade";
 import { formatUsdc } from "@/lib/format";
 import { isLive } from "@/lib/snapshot";
+
+// The graph library is only needed here, in the browser: load it after the page shell.
+const EcosystemGraph = dynamic(() => import("@/components/graph/EcosystemGraph").then((m) => m.EcosystemGraph), { ssr: false });
 
 export default function Overview() {
   const { snapshot, loading, snapshotError, displayState } = useCascade();
