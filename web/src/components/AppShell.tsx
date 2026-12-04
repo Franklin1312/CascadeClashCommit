@@ -25,10 +25,13 @@ const isActive = (path: string, href: string) => (href === "/" ? path === "/" : 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-screen bg-zinc-50">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-zinc-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">
+        Skip to main content
+      </a>
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
-        <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
+        <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto">{children}</main>
       </div>
     </div>
   );
@@ -64,7 +67,7 @@ function Sidebar() {
         <span className="text-[15px] font-semibold tracking-tight">Cascade</span>
       </Link>
 
-      <nav className="flex-1 space-y-6 px-3 py-4">
+      <nav aria-label="Main" className="flex-1 space-y-6 px-3 py-4">
         <NavGroup items={workspace} path={path} />
         <NavGroup title="Tools" items={tools} path={path} />
       </nav>
@@ -81,7 +84,7 @@ function Sidebar() {
 function NavGroup({ title, items, path }: { title?: string; items: NavItem[]; path: string }) {
   return (
     <div>
-      {title && <div className="mb-1 px-2 text-xs font-medium text-zinc-400">{title}</div>}
+      {title && <div className="mb-1 px-2 text-xs font-medium text-zinc-500">{title}</div>}
       <ul className="space-y-0.5">
         {items.map((n) => {
           const active = isActive(path, n.href);
@@ -89,6 +92,7 @@ function NavGroup({ title, items, path }: { title?: string; items: NavItem[]; pa
             <li key={n.href}>
               <Link
                 href={n.href}
+                aria-current={active ? "page" : undefined}
                 className={`flex h-8 items-center gap-2.5 rounded-md px-2 text-sm transition-colors ${
                   active ? "bg-zinc-100 font-medium text-zinc-900" : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
                 }`}
@@ -112,7 +116,7 @@ function StatusLine({ label, value, ok }: { label: string; value: string; ok: bo
     <div className="flex items-center justify-between gap-2">
       <span>{label}</span>
       <span className="flex items-center gap-1.5 text-zinc-700">
-        <span className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-emerald-500" : "bg-zinc-300"}`} />
+        <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-emerald-500" : "bg-zinc-300"}`} />
         {value}
       </span>
     </div>

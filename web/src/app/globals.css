@@ -28,3 +28,18 @@ body {
 .react-flow {
   --xy-background-color: transparent;
 }
+
+/* Keyboard users always get a visible focus ring; motion respects the OS setting. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #18181b;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
