@@ -24,7 +24,9 @@ contract ProjectRegistry is IProjectRegistry {
     /// @notice hasDependency[downstream][upstream]
     mapping(uint256 => mapping(uint256 => bool)) public hasDependency;
 
-    event ProjectRegistered(uint256 indexed projectId, string name, string repoUrl, address[] maintainers, uint8 threshold);
+    event ProjectRegistered(
+        uint256 indexed projectId, string name, string repoUrl, address[] maintainers, uint8 threshold
+    );
     event DependencyAdded(uint256 indexed downstream, uint256 indexed upstream);
 
     error EmptyField();

@@ -34,7 +34,9 @@ contract EventOracle is EIP712, Ownable, ReentrancyGuard {
     uint256 public threshold;
     mapping(bytes32 => bool) public usedSourceId;
 
-    event EventAttested(bytes32 indexed eventId, uint256 indexed projectId, uint8 eventType, uint8 severity, string evidenceURI);
+    event EventAttested(
+        bytes32 indexed eventId, uint256 indexed projectId, uint8 eventType, uint8 severity, string evidenceURI
+    );
     event EngineSet(address engine);
     event AttesterAdded(address attester);
     event AttesterRemoved(address attester);
@@ -126,7 +128,8 @@ contract EventOracle is EIP712, Ownable, ReentrancyGuard {
     function attest(EventAttestation calldata a, bytes[] calldata sigs) external nonReentrant {
         if (address(engine) == address(0)) revert EngineNotSet();
         if (
-            a.eventType == uint8(CascadeTypes.EventType.NONE) || a.eventType > uint8(CascadeTypes.EventType.MAINTAINER_INACTIVE)
+            a.eventType == uint8(CascadeTypes.EventType.NONE)
+                || a.eventType > uint8(CascadeTypes.EventType.MAINTAINER_INACTIVE)
                 || a.severity > uint8(CascadeTypes.Severity.CRITICAL)
         ) revert InvalidEvent();
         if (usedSourceId[a.sourceId]) revert SourceIdUsed(a.sourceId);

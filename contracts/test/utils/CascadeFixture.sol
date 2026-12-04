@@ -67,7 +67,8 @@ abstract contract CascadeFixture is Test {
     // ───────────────────────── builders ─────────────────────────
 
     function _upstream(uint256 projectId, T.EventType et) internal pure returns (T.Trigger memory) {
-        return T.Trigger({kind: T.TriggerKind.UPSTREAM_EVENT, projectId: projectId, eventType: et, sourceCommitmentId: 0});
+        return
+            T.Trigger({kind: T.TriggerKind.UPSTREAM_EVENT, projectId: projectId, eventType: et, sourceCommitmentId: 0});
     }
 
     function _onExecuted(uint256 sourceId) internal pure returns (T.Trigger memory) {
@@ -116,7 +117,10 @@ abstract contract CascadeFixture is Test {
     /// @dev MATCH_CLAIMANT commitment owned by `project` (maintained by `maint`) reacting to `sourceId` executing.
     function _createMatch(address maint, uint256 project, uint256 sourceId, uint256 amount) internal returns (uint256) {
         vm.prank(maint);
-        return engine.createCommitment(project, _onExecuted(sourceId), _autoCond(), _act(T.ActionType.MATCH_CLAIMANT), amount);
+        return
+            engine.createCommitment(
+                project, _onExecuted(sourceId), _autoCond(), _act(T.ActionType.MATCH_CLAIMANT), amount
+            );
     }
 
     // ───────────────────────── oracle helpers ─────────────────────────
