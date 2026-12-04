@@ -70,13 +70,17 @@ Seed refuses to run twice on one deployment: redeploy for a fresh run (Anvil add
 
 | Route | Who | What |
 |---|---|---|
-| `/` | everyone (projector) | Ecosystem graph: nodes change colour and pulse step by step during a cascade; commitments grid; live activity feed (chain logs + adapter stages) |
-| `/builder` | maintainer | WHEN / IF / THEN builder with plain-English preview, then *Approve USDC* → *Create commitment & deposit* |
-| `/commitments/[id]` | all | Escrow, timeline with evidence link, claims with live GitHub PR status, Approve / Reject (owner project's maintainers only), refund after deadline |
-| `/contributor` | contributor | Triggered bounties, *Submit claim* with a PR URL, balance and payouts |
-| `/demo` | presenter | Simulate critical release (same signer as the webhook), MockUSDC faucet, one-click Anvil demo accounts, adapter health, reset steps |
+| `/` | everyone (projector) | Overview: escrow/bounty/payout stats, ecosystem graph (nodes change colour and pulse step by step during a cascade), live activity, latest commitments |
+| `/commitments` | all | All commitments as a table, filterable by lifecycle state |
+| `/commitments/new` | maintainer | Guided builder: type (migration bounty / matching reward), then When / If / Then, summary, *Approve* → *Create commitment* |
+| `/commitments/[id]` | all | Lifecycle tracker, rule, claims with live GitHub PR status, Approve / Reject (owner project's maintainers only), history with evidence links, refund after deadline |
+| `/bounties` | contributor | Triggered bounties, *Submit claim* with a PR URL, your claims, payouts, balance |
+| `/activity` | all | Full event log: adapter stages and on-chain events |
+| `/sandbox` | presenter | Simulate a critical release (same signer as the webhook), MockUSDC faucet, Anvil test accounts, adapter health, contracts, reset steps |
 
-On Anvil, no browser extension is needed: **Anvil demo accounts** (on `/demo`, or in the *Connect Wallet* modal) connect a public, unlocked dev account and Anvil signs its transactions, so they're real transactions through the real contracts. Use one browser profile or window per role. The connection survives page reloads.
+The pre-redesign routes `/builder`, `/contributor` and `/demo` redirect to `/commitments/new`, `/bounties` and `/sandbox`.
+
+On Anvil, no browser extension is needed: **Anvil test accounts** (on `/sandbox`, or in the *Connect wallet* modal) connect a public, unlocked dev account and Anvil signs its transactions, so they're real transactions through the real contracts. Use one browser profile or window per role. The connection survives page reloads.
 
 **Stage flow (B's rule built live)**, verified end to end with B maintainer, contributor and C maintainer wallets:
 
@@ -86,9 +90,9 @@ pnpm deploy:local && SEED_CREATE_B1=false pnpm seed
 pnpm dev                                       # terminal 2: adapter + web
 ```
 
-1. **B maintainer**: `/builder` (defaults are B's rule: Library A critical ≥ High, 1 approval, 500 USDC), then *Approve*, then *Create*. B#1 appears on the graph. C#1 was armed by the seed to watch it.
-2. Publish a `-critical` release on library-a, or on `/demo` press *Simulate critical release*. B turns amber.
-3. **Contributor**: `/contributor`, paste the PR URL, then *Submit claim*. B turns orange (CLAIMED).
-4. **B maintainer**: open B#1, then *Approve & release escrow*. In one transaction B turns green, then C turns amber, then green, about 0.7 s apart on screen. The contributor holds 750 USDC.
+1. **B maintainer**: `/commitments/new` (defaults are B's rule: Library A critical ≥ High, 1 approval, 500 USDC), then *Approve*, then *Create*. B#1 appears on the graph. C#1 was armed by the seed to watch it.
+2. Publish a `-critical` release on library-a, or on `/sandbox` press *Publish simulated critical release*. B turns amber (Triggered).
+3. **Contributor**: `/bounties`, paste the PR URL, then *Submit claim*. B turns blue (In review, contract state CLAIMED).
+4. **B maintainer**: open B#1, then *Approve and release*. In one transaction B turns green, then C turns amber, then green, about 0.7 s apart on screen. The contributor holds 750 USDC.
 
 Fast reset between rehearsals: right after seeding, run `cast rpc evm_snapshot` and note the id. To reset, run `cast rpc evm_revert <id>`, take a new snapshot (a revert consumes it), and restart the adapter so its feed buffer is empty.

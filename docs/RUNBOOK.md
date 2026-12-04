@@ -50,7 +50,7 @@ Each faucet drips about 0.05–0.1 Sepolia ETH a day, so collect a day ahead. Fu
 | QuickNode: faucet.quicknode.com/ethereum/sepolia | ≥ 0.001 ETH on mainnet |
 | PoW faucet: sepolia-faucet.pk910.de | none (mines in the browser) |
 
-Limits change often, so check each page. Test USDC needs no faucet: MockUSDC is open-mint, and the seed mints 10,000 to each maintainer. The web `/demo` page has a mint button for top-ups.
+Limits change often, so check each page. Test USDC needs no faucet: MockUSDC is open-mint, and the seed mints 10,000 to each maintainer. The web `/sandbox` page has a mint button for top-ups.
 
 ## 3. Deploy to Sepolia
 
@@ -65,7 +65,7 @@ pnpm seed                   # ≈ 4 min (--slow: one receipt at a time); writes 
 pnpm preflight              # after deploy: contracts, attester, repos, balances: all ✅
 ```
 
-- **Seed mode:** `SEED_CREATE_B1=true` arms B#1 in the seed (simplest; the Phase 5 check). `SEED_CREATE_B1=false` leaves B#1 to be built live in `/builder` on stage (the demo script). C#1 then watches the next id, so nobody may create another commitment first.
+- **Seed mode:** `SEED_CREATE_B1=true` arms B#1 in the seed (simplest; the Phase 5 check). `SEED_CREATE_B1=false` leaves B#1 to be built live in `/commitments/new` on stage (the demo script). C#1 then watches the next id, so nobody may create another commitment first.
 - **Commit** `shared/addresses/11155111.json` and `11155111.seed.json`. They're public addresses, and a hosted web build needs them.
 - **Etherscan down?** Deploy with `VERIFY=false pnpm deploy:sepolia`, then verify later with `pnpm deploy:sepolia --resume` (re-uses the broadcast; sends nothing new).
 - Seed refuses to run twice on one deployment. A fresh run means a fresh deploy (§7).
@@ -116,9 +116,9 @@ Check: `PREFLIGHT_ADAPTER_URL=https://<adapter-host> pnpm preflight` → adapter
 | Beat | Who | Action | What the room sees |
 |---|---|---|---|
 | Graph | presenter | `/` on the projector | Library A → Project B, Project C; C#1 armed |
-| Commitment | B maintainer | `/builder`, keep the defaults (A critical ≥ High, 1 approval, 500 USDC) → *Approve* → *Create* | B#1 chip appears on Project B (skip if seeded with B#1) |
+| Commitment | B maintainer | `/commitments/new`, keep the defaults (A critical ≥ High, 1 approval, 500 USDC) → *Approve* → *Create* | B#1 chip appears on Project B (skip if seeded with B#1) |
 | Trigger | teammate | Publish a release on `library-a` with tag **`v<next>-critical`** (GitHub UI, or `gh release create v2.0.1-critical -R <org>/library-a --title "v2.0.1 [critical]" --notes "Security fix"`) | Feed: *GitHub release event received → attestation signed → attest() pending*. B turns **amber** ≈ 12–25 s later |
-| Fix | contributor | `/contributor` → paste the project-b PR URL → *Submit claim* | B shows CLAIMED; the PR badge shows its live GitHub status |
+| Fix | contributor | `/bounties` → paste the project-b PR URL → *Submit claim* | B shows In review (contract state CLAIMED); the PR badge shows its live GitHub status |
 | Cascade | B maintainer | B#1 page → *Approve & release escrow* | One tx: B green → C amber → C green; contributor 750 USDC; open the tx on Etherscan |
 
 Every tx shows *Signing → Pending (Etherscan link) → Confirmed*. On Sepolia "Pending" takes one or two blocks (12–24 s), so talk through it.
@@ -140,8 +140,8 @@ Budget about 10 minutes, including the web redeploy, and do the final reset at l
 
 ## 8. Fallbacks, in order
 
-1. **Simulate** (release or webhook not arriving within ≈ 30 s): on `/demo`, press *⚡ Simulate critical release*. Same EIP-712 signer, relayer and contracts; the evidence is labelled `simulated://…` on-chain. It needs `DEMO_SECRET` on both adapter and web.
-2. **Local Anvil** (Sepolia or RPC trouble): keep a laptop running `pnpm anvil` + `pnpm deploy:local && SEED_CREATE_B1=false pnpm seed` + `pnpm dev` with `web/.env.local` set to `NEXT_PUBLIC_CHAIN=anvil`. Switch the projector to `http://localhost:3000`. Roles are one click on `/demo`, with no MetaMask.
+1. **Simulate** (release or webhook not arriving within ≈ 30 s): on `/sandbox`, press *Publish simulated critical release*. Same EIP-712 signer, relayer and contracts; the evidence is labelled `simulated://…` on-chain. It needs `DEMO_SECRET` on both adapter and web.
+2. **Local Anvil** (Sepolia or RPC trouble): keep a laptop running `pnpm anvil` + `pnpm deploy:local && SEED_CREATE_B1=false pnpm seed` + `pnpm dev` with `web/.env.local` set to `NEXT_PUBLIC_CHAIN=anvil`. Switch the projector to `http://localhost:3000`. Roles are one click under Test accounts on `/sandbox`, with no MetaMask.
 3. **Recorded video** of a full run, kept on the presenting laptop's desktop (not streamed).
 
 ## 9. Checklists
@@ -150,7 +150,7 @@ Budget about 10 minutes, including the web redeploy, and do the final reset at l
 
 **T-30 min:** reset (§7) · `pnpm preflight` with no ❌ · the three browser profiles on Sepolia with the right accounts · GitHub *Recent Deliveries* shows the last delivery green · Anvil backup laptop up.
 
-**T-5 min:** `/` open on the projector · `/demo` → Event adapter **Healthy** · release form pre-filled in `library-a` (tag `v<next>-critical`).
+**T-5 min:** `/` open on the projector · `/sandbox` → Event adapter **Healthy** · release form pre-filled in `library-a` (tag `v<next>-critical`).
 
 ## 10. Troubleshooting
 
@@ -163,7 +163,7 @@ Budget about 10 minutes, including the web redeploy, and do the final reset at l
 | Delivery **200**, response `ignored: not a critical release.published event` | tag lacks `-critical` and title/body lack `[critical]`, or the release is a draft | publish a new release with a `-critical` tag |
 | Delivery **200**, response `ignored: duplicate delivery` | *Redeliver* of a delivery that already went through | publish a new release instead |
 | Feed stuck at *attest() pending* | relayer out of gas, or Sepolia congested | preflight → relayer gas; send it ETH; wait one or two blocks |
-| `/demo` adapter **Offline** | adapter down, or CORS | start it; add the web origin to `CORS_ORIGINS` |
+| `/sandbox` adapter **Offline** | adapter down, or CORS | start it; add the web origin to `CORS_ORIGINS` |
 | UI: *Cannot read the chain … Cannot decode zero data* | `NEXT_PUBLIC_CHAIN` doesn't match the RPC (for example sepolia against Anvil) | fix `web/.env.local` or the host env, restart or redeploy the web |
 | Preflight: *points at empty addresses* | chain reset or wrong RPC | redeploy and seed |
 | Preflight: *another commitment took id N* | someone created a commitment before live B#1 | redeploy and seed |

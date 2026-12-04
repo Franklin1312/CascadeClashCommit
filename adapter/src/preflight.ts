@@ -218,7 +218,7 @@ async function main() {
       const b1 = await stateOf(seed.b1);
       add(b1 === State.ACTIVE ? "ok" : "warn", "B#1", `id ${seed.b1} is ${enumName(State, b1)}${b1 === State.ACTIVE ? "" : ": reset for a fresh run"}`);
     } else if (BigInt(seed.b1) === count + 1n) {
-      add("ok", "B#1", `not created yet: build it live in /builder (it will get id ${seed.b1})`);
+      add("ok", "B#1", `not created yet: build it live in /commitments/new (it will get id ${seed.b1})`);
       if (bMaint) {
         const usdc = await client.readContract({ address: d.mockUSDC, abi: mockUsdcAbi, functionName: "balanceOf", args: [bMaint] });
         add(usdc >= 500_000_000n ? "ok" : "fail", "B maintainer USDC", `${Number(usdc) / 1e6} USDC (needs 500 for the live deposit)`);

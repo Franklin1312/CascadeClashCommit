@@ -67,6 +67,12 @@ export function shortRule(s: Snapshot | undefined, c: Commitment): { when: strin
   return { when, then };
 }
 
+/** Short label for non-URL evidence, e.g. "simulated://project/1/releases/v1.2-critical" → "Simulated release v1.2-critical". */
+export function evidenceLabel(uri: string): string {
+  if (uri.startsWith("simulated://")) return `Simulated release ${uri.split("/").pop()}`;
+  return uri;
+}
+
 export function clockTime(ms: number): string {
   return new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }

@@ -11,6 +11,7 @@ import { useCascade } from "@/lib/cascade";
 import { CHAIN, IS_ANVIL } from "@/lib/env";
 import { isLive, isMaintainerOf } from "@/lib/snapshot";
 import { Icon, Logo, type IconName } from "./icons";
+import { Button } from "./ui";
 
 interface NavItem {
   href: string;
@@ -137,7 +138,40 @@ function Topbar() {
           <span className="font-medium text-zinc-800">{role}</span>
         </span>
       )}
-      <ConnectButton chainStatus="none" showBalance={false} accountStatus="address" />
+      <WalletButton />
     </header>
+  );
+}
+
+/** RainbowKit's modals behind a button that matches the rest of the UI. */
+function WalletButton() {
+  return (
+    <ConnectButton.Custom>
+      {({ account, chain, mounted, openAccountModal, openChainModal, openConnectModal }) => {
+        if (!mounted) return <div className="h-8 w-36" aria-hidden />;
+        if (!account)
+          return (
+            <Button size="sm" onClick={openConnectModal}>
+              <Icon name="wallet" className="h-3.5 w-3.5" />
+              Connect wallet
+            </Button>
+          );
+        if (chain?.unsupported)
+          return (
+            <Button size="sm" variant="danger" onClick={openChainModal}>
+              Switch to {CHAIN.name}
+            </Button>
+          );
+        return (
+          <button
+            onClick={openAccountModal}
+            className="inline-flex h-8 items-center gap-2 rounded-md border border-zinc-300 bg-white px-2.5 text-[13px] font-medium text-zinc-800 shadow-xs hover:bg-zinc-50"
+          >
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="font-mono">{account.displayName}</span>
+          </button>
+        );
+      }}
+    </ConnectButton.Custom>
   );
 }

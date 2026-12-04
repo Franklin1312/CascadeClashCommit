@@ -23,7 +23,7 @@ import {
   TxLink,
 } from "@/components/ui";
 import { useCascade } from "@/lib/cascade";
-import { commitmentLabel, commitmentType, describeRule, formatDate, formatUsdc, projectById, repoPath, timeLeft } from "@/lib/format";
+import { commitmentLabel, commitmentType, describeRule, evidenceLabel, formatDate, formatUsdc, projectById, repoPath, timeLeft } from "@/lib/format";
 import { logsForCommitment, type ChainLog } from "@/lib/history";
 import { isLive, type Commitment } from "@/lib/snapshot";
 import { useTxFlow } from "@/lib/tx";
@@ -170,7 +170,9 @@ export default function CommitmentPage() {
                         Release
                       </ExternalLink>
                     ) : (
-                      <span className="text-[13px] text-zinc-500">{triggerEvent.args.evidenceURI}</span>
+                      <span className="break-words text-[13px] text-zinc-600" title={triggerEvent.args.evidenceURI}>
+                        {evidenceLabel(triggerEvent.args.evidenceURI)}
+                      </span>
                     )}
                   </DescRow>
                 )}
@@ -346,7 +348,7 @@ function HistoryItem({ log, blockTime, last }: { log: ChainLog; blockTime?: numb
             By a signed upstream event · <ExternalLink href={ev.args.evidenceURI}>release</ExternalLink>
           </>
         ) : (
-          `By a signed upstream event (${ev.args.evidenceURI})`
+          `By a signed upstream event · ${evidenceLabel(ev.args.evidenceURI)}`
         )
       ) : (
         `By a cascade, depth ${a.depth}`

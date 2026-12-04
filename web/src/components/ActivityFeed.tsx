@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useMemo } from "react";
 import { useAdapterEvents, type StageEvent } from "@/lib/adapter";
 import { useCascade } from "@/lib/cascade";
-import { clockTime, commitmentLabel, formatUsdc, projectById, shortAddr } from "@/lib/format";
+import { clockTime, commitmentLabel, evidenceLabel, formatUsdc, projectById, shortAddr } from "@/lib/format";
 import type { ChainLog } from "@/lib/history";
 import type { Snapshot } from "@/lib/snapshot";
 import { Icon, type IconName } from "./icons";
@@ -80,7 +80,7 @@ function chainItem(l: ChainLog, s: Snapshot | undefined, ts: number): FeedItem {
         tone: "critical",
         icon: "alert",
         title: `Critical release attested for ${p}`,
-        detail: isHttp(a.evidenceURI) ? undefined : String(a.evidenceURI),
+        detail: isHttp(a.evidenceURI) ? undefined : evidenceLabel(String(a.evidenceURI)),
         links: isHttp(a.evidenceURI) ? [{ href: a.evidenceURI, label: "Evidence" }] : [],
       };
     }
