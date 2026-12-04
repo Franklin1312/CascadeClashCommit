@@ -1,10 +1,22 @@
 # Cascade: Programmable incident response for the open-source supply chain
 
+[![CI](https://github.com/Franklin1312/CascadeClashCommit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Franklin1312/CascadeClashCommit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Solidity 0.8.24](https://img.shields.io/badge/Solidity-0.8.24-363636?logo=solidity)
+![Built with Foundry](https://img.shields.io/badge/built%20with-Foundry-FFDB1C)
+![Next.js 15](https://img.shields.io/badge/Next.js-15.5-black?logo=next.js)
+![Tests: 168 passing](https://img.shields.io/badge/tests-168%20passing-brightgreen)
+![Contract line coverage: 100%](https://img.shields.io/badge/contract%20line%20coverage-100%25-brightgreen)
+
 Cascade lets open-source projects publish **escrow-backed WHEN / IF / THEN commitments**. A verified GitHub event, such as an upstream project publishing a critical release, triggers them on-chain. Maintainers approve the contributor's fix on-chain, the contract pays out from escrow, and that payout can **trigger other commitments in the same transaction**.
 
 Built for problem statement **PS-BLK-01, "Chain of Consequences"**. Status: hackathon MVP that runs end to end on a local Anvil chain (Anvil is Foundry's local Ethereum node). It is not audited, and there is no public testnet deployment yet.
 
-Design doc: [docs/PS-BLK-01-MVP-Design.md](docs/PS-BLK-01-MVP-Design.md) · Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md) · Build plan: [docs/BUILD_PROMPT.md](docs/BUILD_PROMPT.md) · Deck: [docs/Cascade-PS-BLK-01.pptx](docs/Cascade-PS-BLK-01.pptx) · Jump to the demo: [Running the End-to-End Cascade Demo](#running-the-end-to-end-cascade-demo)
+Design doc: [docs/PS-BLK-01-MVP-Design.md](docs/PS-BLK-01-MVP-Design.md) · Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md) · Build plan: [docs/BUILD_PROMPT.md](docs/BUILD_PROMPT.md) · Deck: [docs/Cascade-PS-BLK-01.pptx](docs/Cascade-PS-BLK-01.pptx) · Security: [SECURITY.md](SECURITY.md) · Jump to: [Requirement coverage](#ps-blk-01-requirement-coverage) · [Screenshots](#screenshots) · [Testing](#testing-and-quality) · [Demo](#running-the-end-to-end-cascade-demo)
+
+![Cascade overview after one maintainer approval: Project B's 500 USDC bounty and Project C's 250 USDC match both executed in the same transaction](docs/screenshots/03-overview-cascade-executed.png)
+
+*One maintainer approval on Project B's bounty paid the contributor 500 USDC, and Project C's commitment reacted in the same transaction with a 250 USDC match. Captured from a local Anvil run; see [Screenshots](#screenshots).*
 
 ---
 
@@ -32,6 +44,33 @@ Cascade turns an incident-response policy into a commitment that is funded in ad
 | **Auditable** | The event, the claim (including the PR URL), every approval and every payout are on-chain records. |
 
 This repository contains the four smart contracts, the event adapter that turns GitHub webhooks into signed attestations, a Next.js web app, and tests for each part.
+
+## PS-BLK-01 requirement coverage
+
+The problem statement's official scenario ([design doc §1](docs/PS-BLK-01-MVP-Design.md#what-the-mvp-must-prove-the-official-scenario)), point by point. Test names are Foundry tests in [contracts/test/](contracts/test/) unless a file is named.
+
+| # | Requirement | Implementation | Verified by |
+|---|---|---|---|
+| 1 | Ecosystem graph: Library A → Project B, Project C | `ProjectRegistry.registerProject` and `addDependency`; [Seed.s.sol](contracts/script/Seed.s.sol); graph in [EcosystemGraph.tsx](web/src/components/graph/EcosystemGraph.tsx) | `test_seededGraph`, `test_addDependency_rules` |
+| 2 | Project B creates a WHEN / IF / THEN commitment and deposits testnet funds into escrow | `CommitmentEngine.createCommitment` pulls MockUSDC into escrow; guided builder at `/commitments/new` | `test_create_storesCommitmentAndPullsEscrow`, plus 9 `test_create_reverts*` validation cases |
+| 3 | A critical release in Library A is detected: real GitHub release → signed attestation → on-chain | Adapter: [webhook.ts](adapter/src/webhook.ts) (HMAC) → [normalize.ts](adapter/src/normalize.ts) → [signer.ts](adapter/src/signer.ts) (EIP-712) → [relayer.ts](adapter/src/relayer.ts) → `EventOracle.attest` | [webhook.test.ts](adapter/test/webhook.test.ts), [normalize.test.ts](adapter/test/normalize.test.ts), [signer.test.ts](adapter/test/signer.test.ts); `test_attest_validSignature_emitsAndTriggers`; `test_typescriptDigestAndSignature_acceptedOnChain` (TypeScript ↔ Solidity golden vector) |
+| 4 | Project B's commitment is triggered | `EventOracle` → `CommitmentEngine.onEvent` → `_dispatch` (matches the project and event type, filters by severity and deadline, reacts only if `ACTIVE`) | `test_trigger_recordsCauseAndDepth`, `test_severityBelowMin_doesNotTrigger`, `test_otherProjectOrType_doesNotTrigger` |
+| 5 | A contributor submits a migration PR as a claim | `submitClaim(id, prUrl)`; *Submit claim* on `/bounties` | `test_submitClaim_recordsClaim`, `test_submitClaim_revertsOnEmptyPrAndUnknownId` |
+| 6 | An authorised maintainer approves it on-chain | `approveClaim`: only the owner project's maintainers, M-of-N, no self-approval; *Approve* on `/commitments/[id]` | `test_approve_revertsForNonMaintainer`, `test_approve_claimantCannotApproveOwnClaim`, `test_approve_sameMaintainerCannotApproveTwice` |
+| 7 | The contract releases escrow to the contributor | `_execute`: checks-effects-interactions, then a `SafeERC20` transfer | `test_officialScenario_endToEnd`, `invariant_escrowConserved`, `invariant_noValueCreatedOrLost` |
+| 8 | A second downstream commitment (Project C) automatically reacts | C#1 (`MATCH_CLAIMANT`, triggered by B#1's execution) runs in the same transaction at depth 1 | `test_officialScenario_endToEnd`, `test_fanOut_multipleSubscribers`, `test_depthLimit_respected`, `test_cycle_AB_*`; the CI `e2e` job checks the contributor ends with 750 MockUSDC |
+
+Beyond the scenario: refunds after the deadline, an M-of-N attester threshold, replay protection, depth and cycle limits, the Bounty Estimator, and a scripted offline demo (`pnpm scenario`).
+
+## Screenshots
+
+Captured from a production build of the web app against local Anvil. The adapter's `/simulate` endpoint produced the signed attestation (the same code path as a GitHub webhook). Then the contributor's claim and the Project B maintainer's approval were sent on-chain. The demo PR URL is a placeholder, so its live GitHub status reads *Not found*. For this capture the adapter ran on port 8788 instead of 8787.
+
+| | |
+|---|---|
+| ![Overview before the event: 750 USDC in escrow across B#1 and C#1, both Active](docs/screenshots/01-overview-armed.png)<br>**Before:** 750 USDC escrowed in B#1 (bounty) and C#1 (match). | ![Overview after one approval: B#1 and C#1 Executed, 750 USDC paid out](docs/screenshots/03-overview-cascade-executed.png)<br>**After one approval:** B#1 and C#1 executed in one transaction; 750 USDC paid out. |
+| ![Commitment builder with the Bounty Estimator expanded on the Critical tier](docs/screenshots/02-builder-bounty-estimator.png)<br>**Builder:** WHEN / IF / THEN with the Bounty Estimator (Critical tier: ₹50,000). It never changes the escrow amount. | ![B#1 detail page: lifecycle, rule, approved claim, history and the linked C#1](docs/screenshots/04-commitment-b1-executed.png)<br>**B#1 detail:** lifecycle, rule, approved claim, history with transaction hashes, and the linked C#1. |
+| ![Activity log with adapter stages and on-chain events](docs/screenshots/05-activity-log.png)<br>**Activity:** adapter stages (received, signed, submitted, confirmed) followed by the on-chain trigger, claim, approval and both payouts. | ![Sandbox: simulate a release, adapter health checks, contract addresses](docs/screenshots/06-sandbox.png)<br>**Sandbox:** simulate a critical release, adapter health checks, test accounts and contract addresses. |
 
 ## Illustrative example: OSRM, Swiggy, Instamart and Zomato
 
@@ -393,6 +432,10 @@ shared/       Single source of truth: enums, EIP-712 types, ABIs, deployed addre
   addresses/  31337.json (local deployment) and 31337.seed.json (seeded ids)
 scripts/      Cross-platform Node helpers: forge-script, sync-shared, webhook-forward, load-env
 docs/         Design doc, build prompt, runbook, pitch deck
+  screenshots/  README screenshots from a local Anvil run
+.github/workflows/ci.yml   CI: contracts, TypeScript, end to end on Anvil
+SECURITY.md   Vulnerability reporting and threat model
+LICENSE       MIT
 ```
 
 ## Technology stack
@@ -522,7 +565,50 @@ Run from the repository root:
 
 Workspace scripts: `web` has `dev`, `build`, `start`, `lint`, `typecheck` and `test`; `adapter` has `dev`, `start`, `typecheck`, `test` and `preflight`; `shared` has `typecheck` and `test`. Run one with `pnpm --filter <workspace> <script>`, for example `pnpm --filter web lint`.
 
-The contract tests cover the official scenario end to end, cascade depth and cycles, severity filtering, fan-out, expiry, refunds, escrow conservation (fuzz), M-of-N oracle signatures, replay protection, a TypeScript ↔ Solidity EIP-712 golden vector, and the deploy scripts' dev-key guard.
+## Testing and quality
+
+**168 automated tests pass**, and CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of them on every push to `main` and on every pull request.
+
+| Suite | Runner | Tests | What it covers |
+|---|---|---|---|
+| Contracts | Foundry `forge test` | 83 in 9 suites | Each contract's state machine and validation; the official scenario end to end; cascade depth, cycles and fan-out; severity filtering; expiry and refunds; M-of-N oracle signatures and replay; a TypeScript ↔ Solidity EIP-712 golden vector; the deploy scripts' dev-key guard; a 256-run fuzz test and an invariant campaign (2 invariants, 128 runs × 40 calls) proving escrow is conserved |
+| Adapter | vitest | 43 | Webhook HMAC verification (bad, missing and tampered signatures); release normalisation from real GitHub payload fixtures; de-duplication; EIP-712 signer against the golden vector; `/simulate` auth; config guards (dev keys, attester ≠ relayer); SSE replay |
+| Web | vitest | 37 | Bounty Estimator: defaults, presets, rounding, integer-paise arithmetic, input validation, INR formatting, independence from the on-chain escrow |
+| Shared | vitest | 5 | EIP-712 type string matches the field list; deterministic trigger keys; Anvil dev-address list |
+
+**Solidity coverage** of `contracts/src` (`forge coverage --report summary --no-match-coverage "(script|test)/"`):
+
+| Contract | Lines | Statements | Branches | Functions |
+|---|---|---|---|---|
+| `CommitmentEngine` | 100% (152/152) | 99.48% (192/193) | 97.73% (43/44) | 100% (21/21) |
+| `EventOracle` | 100% (54/54) | 100% (70/70) | 100% (14/14) | 100% (10/10) |
+| `ProjectRegistry` | 100% (45/45) | 100% (56/56) | 100% (8/8) | 100% (10/10) |
+| `MockUSDC` | 100% (6/6) | 100% (4/4) | 100% (1/1) | 100% (3/3) |
+| `CascadeTypes` | 100% (4/4) | 100% (4/4) | n/a | 100% (2/2) |
+| **Total** | **100% (261/261)** | **99.69% (326/327)** | **98.51% (66/67)** | **100% (46/46)** |
+
+The one uncovered branch is the defensive check `if (!c.condition.requiresClaim) revert ClaimNotRequired();` in `submitClaim` ([CommitmentEngine.sol](contracts/src/CommitmentEngine.sol)). It can't be reached. A commitment that needs no claim executes in the same call that triggers it, so it is never `TRIGGERED` or `CLAIMED` when `submitClaim` runs. `test_submitClaim_onAutoCommitment_reverts` shows the call reverting with `InvalidState(EXECUTED)` instead.
+
+**What CI runs** (three jobs):
+
+| Job | Steps |
+|---|---|
+| Contracts | `forge fmt --check`, `forge lint`, `forge build --sizes`, `forge test`, coverage (posted to the job summary) |
+| TypeScript | `pnpm install --frozen-lockfile`, `pnpm typecheck` (shared, adapter, web), the vitest suites, `pnpm --filter web lint`, `pnpm --filter web build` |
+| End to end | Starts Anvil, then `pnpm deploy:local`, `pnpm seed` and `pnpm scenario`, and asserts with `cast` that the contributor ends with exactly 750 MockUSDC |
+
+`forge build --sizes` puts `CommitmentEngine` at 10,461 bytes of runtime code, 14,115 bytes under the EIP-170 limit. `forge lint` covers `contracts/src`; its three exclusions are explained in [contracts/foundry.toml](contracts/foundry.toml).
+
+**Run the same checks locally:**
+
+```bash
+pnpm test                                  # forge test, then every vitest suite
+pnpm typecheck
+pnpm --filter web lint
+cd contracts
+forge fmt --check && forge lint
+forge coverage --report summary --no-match-coverage "(script|test)/"
+```
 
 ## Running the End-to-End Cascade Demo
 
@@ -695,7 +781,7 @@ Live self-checks. HTTP 200 when every check passes, 503 otherwise. Example from 
 
 ## Security and trust assumptions
 
-Cascade is **not audited and not trustless**. What it does and doesn't guarantee:
+Cascade is **not audited and not trustless**. [SECURITY.md](SECURITY.md) explains how to report a vulnerability and maps each threat to the code and the test that covers it. In short:
 
 - **Anvil keys are for development only.** The forge scripts, the adapter and `pnpm preflight` refuse Anvil's public keys and addresses on any chain other than 31337.
 - **The attester and relayer keys must differ.** The adapter refuses identical keys, and the relayer has no authority of its own.
@@ -719,7 +805,7 @@ Cascade is **not audited and not trustless**. What it does and doesn't guarantee
 - The builder does not offer a bounty opened by another commitment's execution (the contract supports it).
 - The Bounty Estimator's figures are not saved with the commitment.
 - Streams (`PAUSE_STREAM` / `RESUME_STREAM`) and `ARM_BOUNTY` are not implemented; `IFundingStream` is a reserved interface.
-- There is no Sepolia deployment yet (only `shared/addresses/31337*.json` exists), and no license file.
+- There is no Sepolia deployment yet (only `shared/addresses/31337*.json` exists).
 
 ## Troubleshooting
 
@@ -759,7 +845,7 @@ From the design doc's roadmap (§17) and the planned "P1" actions:
 
 ## License and acknowledgements
 
-There is no `LICENSE` file in this repository yet, so no project license is granted. The Solidity sources carry `SPDX-License-Identifier: MIT` headers; adding a matching `LICENSE` file is recommended.
+Released under the [MIT License](LICENSE), matching the `SPDX-License-Identifier: MIT` headers in the Solidity sources.
 
 Built with [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts), [Foundry](https://github.com/foundry-rs/foundry), [viem](https://viem.sh), [wagmi](https://wagmi.sh), [RainbowKit](https://rainbowkit.com), [Next.js](https://nextjs.org), [Hono](https://hono.dev) and [React Flow](https://reactflow.dev).
 
