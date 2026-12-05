@@ -1,10 +1,10 @@
 {
   "attester": "0x6bA9Bb6E18d80D0a19D93f2678fCE9866d3d3Fea",
   "chainId": 11155111,
-  "commitmentEngine": "0xC7aF2E4C23644673ac8aeB301485bDB3F2951E5b",
-  "deployBlock": 12271795,
+  "commitmentEngine": "0x5a50B9E1293aEbb57c59b9Fc37b8094A77936C65",
+  "deployBlock": 12273373,
   "deployer": "0x45D246d7749936E61399E61Fc7e04e090aEDECE1",
-  "eventOracle": "0x9DD77e24ABDc6cda17eab595221B3c14775851c3",
-  "mockUSDC": "0x32c1044e8150bA86Cbba6bd5060e7BBEBcbe3EED",
-  "projectRegistry": "0x640268A61E250269a63ff704Bdb93118991D16A9"
+  "eventOracle": "0x270df63c7Fa167afDC94dC19260dFde61EAd1Dcb",
+  "mockUSDC": "0xB4F43770D599288A42e706Bff17765bc68025704",
+  "projectRegistry": "0xB1083eF9bb17260d88f378E1fAFb75C8896C20Af"
 }
