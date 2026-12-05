@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { useAccount, useWriteContract } from "wagmi";
+import { HistoryError } from "@/components/ActivityFeed";
 import { ClaimForm, ClaimRow } from "@/components/claims";
-import { Icon, type IconName } from "@/components/icons";
+import { Icon } from "@/components/icons";
 import { TxStatus } from "@/components/TxStatus";
 import {
   AddressText,
+  Amount,
   Button,
   Card,
   CardHeader,
@@ -32,17 +34,19 @@ export default function CommitmentPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
   const { address } = useAccount();
-  const { snapshot, history, displayState, deployment, loading } = useCascade();
+  const { snapshot, history, historyError, refresh, displayState, deployment, loading } = useCascade();
   const { writeContractAsync } = useWriteContract();
   const refundTx = useTxFlow();
 
   const c = snapshot?.commitments.find((x) => x.id === id);
-  if (loading) return <Page><p className="text-sm text-zinc-500">Loading…</p></Page>;
+  if (loading) return <Page><p className="text-sm text-muted">Loading the commitment…</p></Page>;
   if (!c)
     return (
       <Page>
         <Card>
-          <EmptyState title={`Commitment #${id} doesn't exist`} body={<Link href="/commitments" className="text-blue-600 hover:underline">Back to commitments</Link>} />
+          <div className="pt-5">
+            <EmptyState title={`Commitment #${id} doesn't exist`} body={<Link href="/commitments" className="text-accent hover:underline">Back to commitments</Link>} />
+          </div>
         </Card>
       </Page>
     );
@@ -63,9 +67,9 @@ export default function CommitmentPage() {
       <PageHeader
         crumbs={[{ href: "/commitments", label: "Commitments" }, { label }]}
         title={
-          <span className="flex flex-wrap items-center gap-3">
-            {label}
-            <span className="text-base font-normal text-zinc-500">{commitmentType(c)}</span>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-mono">{label}</span>
+            <span className="text-base font-normal text-muted">{commitmentType(c)}</span>
             <StateBadge state={state} />
           </span>
         }
@@ -76,7 +80,7 @@ export default function CommitmentPage() {
         }
       />
 
-      <Card className="mb-6 px-5 py-4">
+      <Card className="mb-6 px-5 py-5">
         <Lifecycle c={c} state={state} />
       </Card>
 
@@ -84,7 +88,7 @@ export default function CommitmentPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader title="Rule" />
-            <dl className="divide-y divide-zinc-100 text-sm">
+            <dl className="divide-y divide-rule border-t border-rule text-sm">
               <RuleRow tag="When">{rule.when.replace(/^When /, "")}</RuleRow>
               <RuleRow tag="If">{rule.cond.replace(/^if /, "")}</RuleRow>
               <RuleRow tag="Then">{rule.then.replace(/^then /, "").replace(/\.$/, "")}</RuleRow>
@@ -98,21 +102,23 @@ export default function CommitmentPage() {
                 description={canClaim ? "Submit the pull request that fixes the migration." : undefined}
               />
               {canClaim && (
-                <div className="border-b border-zinc-200 bg-zinc-50/60 px-5 py-4">
+                <div className="border-y border-rule bg-raised px-5 py-4">
                   <ClaimForm c={c} />
                 </div>
               )}
               {c.claims.length ? (
-                <ul className="divide-y divide-zinc-100">
+                <ul className="divide-y divide-rule">
                   {[...c.claims].reverse().map((cl) => (
                     <ClaimRow key={cl.idx} c={c} claim={cl} />
                   ))}
                 </ul>
               ) : (
-                <EmptyState
-                  title="No claims yet"
-                  body={state === State.ACTIVE ? "Claims open once an upstream event triggers this commitment." : "Be the first to submit a fix."}
-                />
+                <div className={canClaim ? "pt-5" : ""}>
+                  <EmptyState
+                    title="No claims yet"
+                    body={state === State.ACTIVE ? "Claims open once an upstream event triggers this commitment." : "Be the first to submit a fix."}
+                  />
+                </div>
               )}
             </Card>
           )}
@@ -120,31 +126,35 @@ export default function CommitmentPage() {
           <Card>
             <CardHeader title="History" />
             {logs.length ? (
-              <ol className="px-5 py-4">
+              <ol className="px-5 pt-1 pb-5">
                 {logs.map((l, i) => (
                   <HistoryItem key={l.key} log={l} last={i === logs.length - 1 && state !== State.EXPIRED} blockTime={history?.blockTimes[l.blockNumber.toString()]} />
                 ))}
                 {state === State.EXPIRED && (
-                  <HistoryRow icon="clock" tone="bg-zinc-100 text-zinc-500" title="Expired" detail="Deadline passed without a payout. The funder can refund the escrow." last />
+                  <HistoryRow tone="bg-control" title="Expired" detail="Deadline passed without a payout. The funder can refund the escrow." last />
                 )}
               </ol>
+            ) : !history && historyError ? (
+              <HistoryError error={historyError} onRetry={refresh} />
             ) : (
-              <EmptyState title="No events yet" />
+              <EmptyState title={history ? "No events yet" : "Loading the history…"} />
             )}
           </Card>
         </div>
 
         <div className="space-y-6">
           <Card>
-            <div className="border-b border-zinc-200 px-5 py-4">
-              <div className="text-[13px] text-zinc-500">{state === State.EXECUTED ? "Paid out" : state === State.REFUNDED ? "Refunded" : "In escrow"}</div>
-              <div className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums">{formatUsdc(c.amount)}</div>
+            <div className="border-b border-rule px-5 py-4">
+              <div className="text-sm text-muted">{state === State.EXECUTED ? "Paid out" : state === State.REFUNDED ? "Refunded" : "In escrow"}</div>
+              <div className="mt-1 text-[30px] leading-9 tabular-nums">
+                <Amount value={formatUsdc(c.amount).replace(" USDC", "")} />
+              </div>
             </div>
             <div className="px-5 py-1">
               <DescList>
                 <DescRow term="Owner">
                   {owner ? (
-                    <ExternalLink href={owner.repoUrl} className="text-[13px]">
+                    <ExternalLink href={owner.repoUrl}>
                       {repoPath(owner.repoUrl)}
                     </ExternalLink>
                   ) : (
@@ -161,16 +171,16 @@ export default function CommitmentPage() {
                 )}
                 <DescRow term="Deadline">
                   <div>{formatDate(c.condition.deadline)}</div>
-                  {state !== undefined && isLive(state) && <div className="text-xs text-zinc-500">{timeLeft(c.condition.deadline)}</div>}
+                  {state !== undefined && isLive(state) && <div className="text-[13px] text-muted">{timeLeft(c.condition.deadline)}</div>}
                 </DescRow>
                 {triggerEvent && (
                   <DescRow term="Triggered by">
                     {/^https?:/.test(triggerEvent.args.evidenceURI) ? (
-                      <ExternalLink href={triggerEvent.args.evidenceURI} className="text-[13px]">
+                      <ExternalLink href={triggerEvent.args.evidenceURI}>
                         Release
                       </ExternalLink>
                     ) : (
-                      <span className="break-words text-[13px] text-zinc-600" title={triggerEvent.args.evidenceURI}>
+                      <span className="break-words text-muted" title={triggerEvent.args.evidenceURI}>
                         {evidenceLabel(triggerEvent.args.evidenceURI)}
                       </span>
                     )}
@@ -185,7 +195,7 @@ export default function CommitmentPage() {
               </DescList>
             </div>
             {canRefund && (
-              <div className="space-y-2 border-t border-zinc-200 px-5 py-4">
+              <div className="space-y-2 border-t border-rule px-5 py-4">
                 <Button
                   variant="secondary"
                   className="w-full"
@@ -207,7 +217,7 @@ export default function CommitmentPage() {
           {(c.trigger.kind === TriggerKind.COMMITMENT_EXECUTED || watchers.length > 0) && (
             <Card>
               <CardHeader title="Cascade" description="Linked commitments run in the same transaction." />
-              <ul className="divide-y divide-zinc-100 text-[13px]">
+              <ul className="divide-y divide-rule border-t border-rule text-sm">
                 {c.trigger.kind === TriggerKind.COMMITMENT_EXECUTED && (
                   <CascadeLink id={c.trigger.sourceCommitmentId} relation="Runs after" />
                 )}
@@ -223,7 +233,7 @@ export default function CommitmentPage() {
   );
 }
 
-/** Funded → Triggered → (Claim submitted → Approved →) Paid, with Expired / Refunded as terminal states. */
+/** Funded → Triggered → (Claim submitted → Approved →) Paid, with Expired / Refunded as terminal states. Vertical on a phone. */
 function Lifecycle({ c, state }: { c: Commitment; state?: number }) {
   const steps = c.condition.requiresClaim ? ["Funded", "Triggered", "Claim submitted", "Approved", "Paid"] : ["Funded", "Triggered", "Paid"];
   const last = steps.length - 1;
@@ -237,30 +247,28 @@ function Lifecycle({ c, state }: { c: Commitment; state?: number }) {
   const all = ended ? [...steps.slice(0, reached + 1), state === State.EXPIRED ? "Expired" : "Refunded"] : steps;
 
   return (
-    <ol className="flex items-center">
+    <ol className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-0" aria-label="Lifecycle">
       {all.map((s, i) => {
         const terminal = ended && i === all.length - 1;
         const done = !terminal && i <= reached;
         const current = !ended && state !== State.EXECUTED && i === reached + 1;
         return (
-          <li key={s} className={`flex items-center ${i < all.length - 1 ? "flex-1" : ""}`}>
-            <div className="flex items-center gap-2">
+          <li key={s} className={`flex items-center ${i < all.length - 1 ? "sm:flex-1" : ""}`}>
+            <div className="flex items-center gap-2.5">
               <span
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${
-                  terminal
-                    ? "bg-zinc-200 text-zinc-600"
-                    : done
-                      ? "bg-emerald-600 text-white"
-                      : current
-                        ? "bg-white text-zinc-900 ring-2 ring-zinc-900"
-                        : "bg-zinc-100 text-zinc-400"
+                aria-hidden
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors duration-500 ${
+                  terminal ? "bg-pill-neutral text-muted" : done ? "bg-positive text-white" : current ? "border-2 border-ink bg-sheet" : "border-[1.5px] border-control bg-sheet"
                 }`}
               >
-                {terminal ? <Icon name="x" className="h-3 w-3" /> : done ? <Icon name="check" className="h-3 w-3" /> : i + 1}
+                {terminal ? <Icon name="x" className="h-3 w-3" strokeWidth={2.5} /> : done ? <Icon name="check" className="h-3 w-3" strokeWidth={3} /> : null}
               </span>
-              <span className={`whitespace-nowrap text-[13px] ${done || current || terminal ? "font-medium text-zinc-900" : "text-zinc-400"}`}>{s}</span>
+              <span className={`text-sm whitespace-nowrap ${done || current || terminal ? "font-medium text-ink" : "text-muted"}`}>
+                {s}
+                <span className="sr-only">{done ? " (done)" : current ? " (next)" : ""}</span>
+              </span>
             </div>
-            {i < all.length - 1 && <span className={`mx-3 h-px flex-1 ${i < reached ? "bg-emerald-500" : "bg-zinc-200"}`} />}
+            {i < all.length - 1 && <span aria-hidden className={`mx-4 hidden h-0.5 flex-1 rounded-full sm:block ${i < reached ? "bg-positive" : "bg-line"}`} />}
           </li>
         );
       })}
@@ -270,9 +278,9 @@ function Lifecycle({ c, state }: { c: Commitment; state?: number }) {
 
 function RuleRow({ tag, children }: { tag: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[72px_1fr] gap-3 px-5 py-3">
-      <dt className="pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">{tag}</dt>
-      <dd className="text-zinc-800">{children}</dd>
+    <div className="grid grid-cols-[56px_1fr] gap-3 px-5 py-3.5">
+      <dt className="font-semibold text-ink">{tag}</dt>
+      <dd className="leading-6 text-ink">{children}</dd>
     </div>
   );
 }
@@ -282,11 +290,11 @@ function CascadeLink({ id, relation }: { id: number; relation: string }) {
   const c = snapshot?.commitments.find((x) => x.id === id);
   return (
     <li>
-      <Link href={`/commitments/${id}`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-zinc-50">
+      <Link href={`/commitments/${id}`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-raised">
         <span>
-          <span className="text-zinc-500">{relation} </span>
-          <span className="font-medium text-zinc-900">{commitmentLabel(snapshot, id)}</span>
-          {c && <span className="text-zinc-500"> · {projectById(snapshot, c.ownerProject)?.name}</span>}
+          <span className="text-muted">{relation} </span>
+          <span className="font-mono font-medium text-ink">{commitmentLabel(snapshot, id)}</span>
+          {c && <span className="text-muted"> · {projectById(snapshot, c.ownerProject)?.name}</span>}
         </span>
         <StateBadge state={displayState(id)} />
       </Link>
@@ -294,31 +302,15 @@ function CascadeLink({ id, relation }: { id: number; relation: string }) {
   );
 }
 
-function HistoryRow({
-  icon,
-  tone,
-  title,
-  detail,
-  meta,
-  last,
-}: {
-  icon: IconName;
-  tone: string;
-  title: string;
-  detail?: ReactNode;
-  meta?: ReactNode;
-  last?: boolean;
-}) {
+function HistoryRow({ tone, title, detail, meta, last }: { tone: string; title: string; detail?: ReactNode; meta?: ReactNode; last?: boolean }) {
   return (
-    <li className="relative flex gap-3 pb-5 last:pb-0">
-      {!last && <span className="absolute left-3 top-7 bottom-0 w-px bg-zinc-200" />}
-      <span className={`relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${tone}`}>
-        <Icon name={icon} className="h-3.5 w-3.5" />
-      </span>
-      <div className="min-w-0 flex-1 pt-0.5">
-        <div className="text-[13px] font-medium text-zinc-900">{title}</div>
-        {detail && <div className="text-[13px] text-zinc-500">{detail}</div>}
-        {meta && <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-zinc-400">{meta}</div>}
+    <li className="relative flex gap-3.5 pb-5 last:pb-0">
+      {!last && <span aria-hidden className="absolute top-[18px] bottom-0 left-[4px] w-px bg-line" />}
+      <span aria-hidden className={`relative mt-[7px] h-[9px] w-[9px] shrink-0 rounded-full ${tone}`} />
+      <div className="min-w-0 flex-1">
+        <div className="text-sm leading-6 font-medium text-ink">{title}</div>
+        {detail && <div className="text-sm text-muted">{detail}</div>}
+        {meta && <div className="mt-0.5 flex flex-wrap items-center gap-3 text-[13px] text-muted">{meta}</div>}
       </div>
     </li>
   );
@@ -329,17 +321,15 @@ function HistoryItem({ log, blockTime, last }: { log: ChainLog; blockTime?: numb
   const a = log.args;
   const meta = (
     <>
-      {blockTime && <span>{formatDate(blockTime)}</span>}
+      {blockTime && <span className="tabular-nums">{formatDate(blockTime)}</span>}
       <TxLink hash={log.txHash} />
     </>
   );
-  const row = (icon: IconName, tone: string, title: string, detail?: ReactNode) => (
-    <HistoryRow icon={icon} tone={tone} title={title} detail={detail} meta={meta} last={last} />
-  );
+  const row = (tone: string, title: string, detail?: ReactNode) => <HistoryRow tone={tone} title={title} detail={detail} meta={meta} last={last} />;
 
   switch (log.eventName) {
     case "CommitmentCreated":
-      return row("lock", "bg-zinc-100 text-zinc-600", "Funded", `${formatUsdc(a.amount)} deposited into escrow`);
+      return row("bg-idle", "Funded", `${formatUsdc(a.amount)} deposited into escrow`);
     case "CommitmentTriggered": {
       const ev = history?.logs.find((l) => l.eventName === "EventAttested" && l.args.eventId === a.cause);
       const detail = ev ? (
@@ -353,24 +343,19 @@ function HistoryItem({ log, blockTime, last }: { log: ChainLog; blockTime?: numb
       ) : (
         `By a cascade, depth ${a.depth}`
       );
-      return row("activity", "bg-amber-50 text-amber-600", "Triggered", detail);
+      return row("bg-trigger", "Triggered", detail);
     }
     case "ClaimSubmitted":
-      return row("pr", "bg-blue-50 text-blue-600", "Claim submitted", `Claim #${Number(a.claimIdx) + 1}`);
+      return row("bg-review", "Claim submitted", `Claim #${Number(a.claimIdx) + 1}`);
     case "ClaimApproved":
-      return row("check", "bg-blue-50 text-blue-600", "Claim approved", `Claim #${Number(a.claimIdx) + 1}`);
+      return row("bg-review", "Claim approved", `Claim #${Number(a.claimIdx) + 1}`);
     case "ClaimRejected":
-      return row("x", "bg-zinc-100 text-zinc-500", "Claim rejected", `Claim #${Number(a.claimIdx) + 1}`);
+      return row("bg-control", "Claim rejected", `Claim #${Number(a.claimIdx) + 1}`);
     case "CommitmentExecuted":
-      return row(
-        "send",
-        "bg-emerald-50 text-emerald-600",
-        "Paid",
-        `${formatUsdc(a.amount)} released${Number(a.depth) > 0 ? ` · cascade depth ${a.depth}` : ""}`,
-      );
+      return row("bg-positive", "Paid", `${formatUsdc(a.amount)} released${Number(a.depth) > 0 ? ` · cascade depth ${a.depth}` : ""}`);
     case "CommitmentRefunded":
-      return row("refund", "bg-zinc-100 text-zinc-500", "Refunded", formatUsdc(a.amount));
+      return row("bg-control", "Refunded", formatUsdc(a.amount));
     default:
-      return row("box", "bg-zinc-100 text-zinc-500", String(log.eventName));
+      return row("bg-control", String(log.eventName));
   }
 }

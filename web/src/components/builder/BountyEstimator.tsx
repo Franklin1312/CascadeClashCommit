@@ -63,13 +63,13 @@ export function BountyEstimator({ escrowAmount }: { escrowAmount?: bigint }) {
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((o) => !o)}
-          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-900"
+          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
         >
           <span className="min-w-0">
-            <span className="block text-sm font-semibold text-zinc-900">Bounty Estimator — Calculate your remediation budget</span>
-            <span className="mt-0.5 block text-[13px] text-zinc-500">
+            <span className="block text-sm font-semibold text-ink">Bounty Estimator — Calculate your remediation budget</span>
+            <span className="mt-0.5 block text-sm text-muted">
               Planning estimate:{" "}
-              <span className="font-medium tabular-nums text-zinc-800">{result.ok ? formatInr(result.value.suggested) : "check the inputs"}</span>
+              <span className="font-medium tabular-nums text-ink">{result.ok ? formatInr(result.value.suggested) : "check the inputs"}</span>
               {" · "}
               {tierLabel}
             </span>
@@ -79,13 +79,13 @@ export function BountyEstimator({ escrowAmount }: { escrowAmount?: bigint }) {
       </h3>
 
       {open && (
-        <div id={panelId} className="@container space-y-5 border-t border-zinc-200 px-4 py-4">
-          <p className="text-[13px] leading-5 text-zinc-600">
+        <div id={panelId} className="@container space-y-5 border-t border-line px-4 py-4">
+          <p className="text-sm leading-5 text-muted">
             Turn the estimated remediation effort into a defensible INR budget before you lock funds. It never changes the escrow amount.
           </p>
 
           <div>
-            <div className="mb-1.5 text-[13px] font-medium text-zinc-700" id={`${uid}-tiers`}>
+            <div className="mb-1.5 text-sm font-medium text-ink" id={`${uid}-tiers`}>
               Severity tier
             </div>
             <div role="group" aria-labelledby={`${uid}-tiers`} className="flex flex-wrap gap-2">
@@ -106,7 +106,7 @@ export function BountyEstimator({ escrowAmount }: { escrowAmount?: bigint }) {
                 );
               })}
               {!preset && (
-                <span className="inline-flex h-8 items-center rounded-md border border-dashed border-zinc-300 px-3 text-[13px] font-medium text-zinc-600">
+                <span className="inline-flex h-8 items-center rounded-md border border-dashed border-control px-3 text-sm font-medium text-muted">
                   Custom
                 </span>
               )}
@@ -135,13 +135,13 @@ export function BountyEstimator({ escrowAmount }: { escrowAmount?: bigint }) {
                       aria-invalid={!!error}
                       aria-describedby={error ? `${id}-error` : undefined}
                       className={`${inputCls} tabular-nums ${prefix ? "pl-7" : "pr-8"} ${
-                        error ? "border-red-400 focus:border-red-500 focus:ring-red-500" : ""
+                        error ? "border-negative focus:border-negative focus:ring-negative" : ""
                       }`}
                     />
                     {!prefix && <Affix side="right">{unit}</Affix>}
                   </div>
                   {error && (
-                    <p id={`${id}-error`} className="mt-1.5 text-xs text-red-700">
+                    <p id={`${id}-error`} className="mt-1.5 text-[13px] text-negative">
                       {error}
                     </p>
                   )}
@@ -151,7 +151,7 @@ export function BountyEstimator({ escrowAmount }: { escrowAmount?: bigint }) {
           </div>
 
           {result.ok ? (
-            <dl className="divide-y divide-zinc-100 rounded-md border border-zinc-200 text-[13px]">
+            <dl className="divide-y divide-rule rounded-md border border-line text-sm">
               <Row term="Base cost" detail="hours × hourly rate">
                 {formatInr(result.value.baseCost)}
               </Row>
@@ -170,18 +170,18 @@ export function BountyEstimator({ escrowAmount }: { escrowAmount?: bigint }) {
           )}
 
           <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
-            <div className="rounded-md border border-zinc-300 bg-white px-3.5 py-3">
-              <div className="text-xs font-medium text-zinc-500">Real-world budget estimate (INR, off-chain)</div>
-              <div className="mt-1 text-lg font-semibold tabular-nums text-zinc-900">{result.ok ? formatInr(result.value.suggested) : "–"}</div>
-              <div className="mt-0.5 text-xs text-zinc-500">Planning only; not saved with the commitment</div>
+            <div className="rounded-md border border-control bg-white px-3.5 py-3">
+              <div className="text-[13px] font-medium text-muted">Real-world budget estimate (INR, off-chain)</div>
+              <div className="mt-1 text-2xl leading-8 font-semibold tabular-nums text-ink">{result.ok ? formatInr(result.value.suggested) : "–"}</div>
+              <div className="mt-0.5 text-[13px] text-muted">Planning only; not saved with the commitment</div>
             </div>
-            <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-3.5 py-3">
-              <div className="flex items-center justify-between gap-2 text-xs font-medium text-zinc-500">
+            <div className="rounded-md border border-dashed border-control bg-raised px-3.5 py-3">
+              <div className="flex items-center justify-between gap-2 text-[13px] font-medium text-muted">
                 On-chain escrow deposit
-                <span className="rounded bg-zinc-200/70 px-1.5 py-px text-[11px] font-semibold uppercase tracking-wide text-zinc-600">Read-only</span>
+                <span className="font-normal text-muted">Read-only</span>
               </div>
-              <div className="mt-1 text-lg font-semibold tabular-nums text-zinc-900">{escrowAmount ? formatUsdc(escrowAmount) : "Not set"}</div>
-              <div className="mt-0.5 text-xs text-zinc-500">MockUSDC test token · set in Escrow amount above</div>
+              <div className="mt-1 text-2xl leading-8 font-semibold tabular-nums text-ink">{escrowAmount ? formatUsdc(escrowAmount) : "Not set"}</div>
+              <div className="mt-0.5 text-[13px] text-muted">MockUSDC test token · set in Escrow amount above</div>
             </div>
           </div>
 
@@ -202,12 +202,12 @@ function estimateSuggested(p: SeverityPreset): number {
 
 function Row({ term, detail, strong, children }: { term: string; detail: string; strong?: boolean; children: ReactNode }) {
   return (
-    <div className={`flex items-baseline justify-between gap-4 px-3.5 py-2 ${strong ? "bg-zinc-50" : ""}`}>
+    <div className={`flex items-baseline justify-between gap-4 px-3.5 py-2 ${strong ? "bg-raised" : ""}`}>
       <dt className="min-w-0">
-        <span className={strong ? "font-semibold text-zinc-900" : "text-zinc-700"}>{term}</span>
-        <span className="ml-1.5 text-xs text-zinc-400">{detail}</span>
+        <span className={strong ? "font-semibold text-ink" : "text-ink"}>{term}</span>
+        <span className="ml-1.5 text-[13px] text-muted">{detail}</span>
       </dt>
-      <dd className={`shrink-0 tabular-nums ${strong ? "text-sm font-semibold text-zinc-900" : "text-zinc-800"}`}>{children}</dd>
+      <dd className={`shrink-0 tabular-nums ${strong ? "text-sm font-semibold text-ink" : "text-ink"}`}>{children}</dd>
     </div>
   );
 }
@@ -216,7 +216,7 @@ function Affix({ side, children }: { side: "left" | "right"; children: ReactNode
   return (
     <span
       aria-hidden
-      className={`pointer-events-none absolute inset-y-0 flex items-center text-[13px] text-zinc-500 ${side === "left" ? "left-3" : "right-3"}`}
+      className={`pointer-events-none absolute inset-y-0 flex items-center text-sm text-muted ${side === "left" ? "left-3" : "right-3"}`}
     >
       {children}
     </span>
@@ -233,7 +233,7 @@ function Chevron({ open }: { open: boolean }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
-      className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`}
+      className={`h-4 w-4 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
     >
       <path d="m6 9 6 6 6-6" />
     </svg>

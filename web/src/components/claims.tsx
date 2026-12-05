@@ -15,7 +15,7 @@ import { AddressText, Button, Pill, inputCls, type PillTone } from "./ui";
 const PR_STATE: Record<string, { label: string; tone: PillTone }> = {
   open: { label: "Open", tone: "green" },
   draft: { label: "Draft", tone: "neutral" },
-  merged: { label: "Merged", tone: "purple" },
+  merged: { label: "Merged", tone: "teal" },
   closed: { label: "Closed", tone: "red" },
   not_found: { label: "Not found", tone: "red" },
 };
@@ -23,9 +23,9 @@ const PR_STATE: Record<string, { label: string; tone: PillTone }> = {
 /** Live GitHub status of a claim's pull request. */
 export function PrBadge({ url }: { url: string }) {
   const { data, isLoading, error } = usePrStatus(url);
-  if (!parsePrUrl(url)) return <span className="text-xs text-zinc-400">Not a GitHub pull request</span>;
-  if (isLoading) return <span className="text-xs text-zinc-400">Checking PR…</span>;
-  if (error || !data) return <span className="text-xs text-zinc-400">PR status unavailable</span>;
+  if (!parsePrUrl(url)) return <span className="text-[13px] text-muted">Not a GitHub pull request</span>;
+  if (isLoading) return <span className="text-[13px] text-muted">Checking PR…</span>;
+  if (error || !data) return <span className="text-[13px] text-muted">PR status unavailable</span>;
   const s = PR_STATE[data.state];
   return (
     <Pill tone={s.tone} title={data.title}>
@@ -58,7 +58,7 @@ export function ClaimForm({ c }: { c: Commitment }) {
 
   return (
     <div className="space-y-2">
-      <label htmlFor={`pr-${c.id}`} className="block text-[13px] font-medium text-zinc-700">
+      <label htmlFor={`pr-${c.id}`} className="block text-sm font-medium text-ink">
         Pull request
       </label>
       <div className="flex gap-2">
@@ -74,11 +74,11 @@ export function ClaimForm({ c }: { c: Commitment }) {
         </Button>
       </div>
       {!address ? (
-        <p className="text-xs text-zinc-500">Connect the wallet that should receive the payout.</p>
+        <p className="text-[13px] text-muted">Connect the wallet that should receive the payout.</p>
       ) : prUrl && !valid ? (
-        <p className="text-xs text-amber-700">Use a GitHub pull request URL, e.g. …/pull/42</p>
+        <p className="text-[13px] text-pill-trigger-ink">Use a GitHub pull request URL, e.g. …/pull/42</p>
       ) : (
-        <p className="text-xs text-zinc-500">The payout goes to the connected wallet once maintainers approve.</p>
+        <p className="text-[13px] text-muted">The payout goes to the connected wallet once maintainers approve.</p>
       )}
       <TxStatus tx={tx} />
     </div>
@@ -119,10 +119,7 @@ export function ClaimRow({ c, claim }: { c: Commitment; claim: Claim }) {
   return (
     <li className="px-5 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2 text-[13px] text-zinc-500">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-100 text-zinc-500">
-            <Icon name="user" className="h-3.5 w-3.5" />
-          </span>
+        <div className="flex min-w-0 items-center gap-2 text-sm text-muted">
           <AddressText address={claim.claimant} you={address} />
           <span>·</span>
           <span>{formatDate(claim.submittedAt)}</span>
@@ -131,17 +128,17 @@ export function ClaimRow({ c, claim }: { c: Commitment; claim: Claim }) {
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
-        <a href={claim.prUrl} target="_blank" rel="noreferrer" className="min-w-0 truncate text-sm font-medium text-zinc-900 hover:text-blue-600 hover:underline">
+        <a href={claim.prUrl} target="_blank" rel="noreferrer" className="min-w-0 truncate text-sm font-medium text-ink hover:text-accent hover:underline">
           {claim.prUrl.replace(/^https:\/\/github\.com\//, "")}
         </a>
         <PrBadge url={claim.prUrl} />
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs text-zinc-500">
+        <div className="flex items-center gap-2 text-[13px] text-muted">
           <div className="flex gap-0.5">
             {Array.from({ length: Math.max(needed, 1) }, (_, i) => (
-              <span key={i} className={`h-1.5 w-5 rounded-full ${i < claim.approvals ? "bg-emerald-500" : "bg-zinc-200"}`} />
+              <span key={i} className={`h-2 w-6 rounded-full ${i < claim.approvals ? "bg-positive" : "bg-line"}`} />
             ))}
           </div>
           {claim.approvals} of {needed} approval{needed === 1 ? "" : "s"}

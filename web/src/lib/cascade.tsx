@@ -21,6 +21,8 @@ interface CascadeContextValue {
   snapshotError?: Error | null;
   loading: boolean;
   history?: { logs: ChainLog[]; blockTimes: Record<string, number> };
+  /** Why the event history could not be read (e.g. an RPC that limits eth_getLogs ranges). */
+  historyError?: Error | null;
   /** State to DISPLAY for a commitment (lags the chain while a cascade animation is playing). */
   displayState(id: number): number | undefined;
   /** projectId → latest pulse (node glow). */
@@ -235,6 +237,7 @@ export function CascadeProvider({ deployment, children }: { deployment: Deployme
       snapshotError: snapshotQ.error,
       loading: snapshotQ.isLoading,
       history: historyQ.data,
+      historyError: historyQ.error,
       displayState: (id) => overrides[id] ?? snapshotQ.data?.commitments.find((c) => c.id === id)?.state,
       pulses,
       activeEdges,
@@ -245,7 +248,7 @@ export function CascadeProvider({ deployment, children }: { deployment: Deployme
         void qc.invalidateQueries({ queryKey: ["history", CHAIN_ID] });
       },
     }),
-    [deployment, snapshotQ.data, snapshotQ.error, snapshotQ.isLoading, historyQ.data, overrides, pulses, activeEdges, queuedKeys, playedAt, qc],
+    [deployment, snapshotQ.data, snapshotQ.error, snapshotQ.isLoading, historyQ.data, historyQ.error, overrides, pulses, activeEdges, queuedKeys, playedAt, qc],
   );
 
   return <CascadeContext.Provider value={value}>{children}</CascadeContext.Provider>;

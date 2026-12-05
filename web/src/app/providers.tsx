@@ -23,7 +23,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <RainbowKitProvider
           initialChain={CHAIN}
           modalSize="compact"
-          theme={lightTheme({ accentColor: "#18181b", accentColorForeground: "#ffffff", borderRadius: "small", overlayBlur: "none" })}
+          theme={lightTheme({ accentColor: "#131416", accentColorForeground: "#ffffff", borderRadius: "small", overlayBlur: "none", fontStack: "system" })}
         >
           {DEPLOYMENT ? (
             <CascadeProvider deployment={DEPLOYMENT}>
@@ -43,15 +43,15 @@ export function Providers({ children }: { children: ReactNode }) {
 function NotDeployed() {
   const cmd = CHAIN_NAME === "anvil" ? "pnpm anvil\npnpm deploy:local && pnpm seed" : "pnpm deploy:sepolia && pnpm seed";
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 p-6">
-      <div className="w-full max-w-lg rounded-lg border border-zinc-200 bg-white p-8 shadow-xs">
+    <div className="flex min-h-screen items-center justify-center bg-frame p-6">
+      <div className="w-full max-w-lg rounded-[var(--radius-sheet)] border border-line bg-sheet p-8">
         <Logo className="h-7 w-7" />
-        <h1 className="mt-5 text-lg font-semibold">No deployment found for {CHAIN.name}</h1>
-        <p className="mt-2 text-sm text-zinc-600">
-          The app reads contract addresses from <code className="rounded bg-zinc-100 px-1 py-0.5 text-[13px]">shared/addresses/{CHAIN_ID}.json</code>. Deploy
+        <h1 className="mt-5 text-[22px] leading-8 font-semibold">No deployment found for {CHAIN.name}</h1>
+        <p className="mt-2 text-sm text-muted">
+          The app reads contract addresses from <code className="rounded bg-pill-neutral px-1 py-0.5 text-sm">shared/addresses/{CHAIN_ID}.json</code>. Deploy
           and seed the contracts, then restart the web app.
         </p>
-        <pre className="mt-4 overflow-x-auto rounded-md bg-zinc-900 px-4 py-3 text-[13px] leading-6 text-zinc-100">{cmd}</pre>
+        <pre className="mt-4 overflow-x-auto rounded-md bg-ink px-4 py-3 text-sm leading-6 text-white">{cmd}</pre>
       </div>
     </div>
   );

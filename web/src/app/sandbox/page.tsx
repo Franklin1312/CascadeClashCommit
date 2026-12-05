@@ -41,11 +41,11 @@ export default function SandboxPage() {
           <HealthCard />
           <Card>
             <CardHeader title="Repositories" description="Publishing a release whose tag ends in -critical triggers the pipeline." />
-            <ul className="divide-y divide-zinc-100 text-sm">
+            <ul className="divide-y divide-rule text-sm">
               {snapshot?.projects.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-2.5">
                   <span className="font-medium">{p.name}</span>
-                  <ExternalLink href={p.repoUrl} className="text-[13px]">
+                  <ExternalLink href={p.repoUrl} className="text-sm">
                     {repoPath(p.repoUrl)}
                   </ExternalLink>
                 </li>
@@ -76,9 +76,9 @@ export default function SandboxPage() {
                 </DescRow>
               </DescList>
             </div>
-            <div className="border-t border-zinc-200 px-5 py-3 text-xs text-zinc-500">
+            <div className="border-t border-line px-5 py-3 text-[13px] text-muted">
               Reset: {IS_ANVIL ? "restart Anvil, then " : ""}
-              <code className="rounded bg-zinc-100 px-1 py-0.5 text-zinc-700">pnpm deploy:{IS_ANVIL ? "local" : "sepolia"} && pnpm seed</code>, restart the
+              <code className="rounded bg-pill-neutral px-1 py-0.5 text-ink">pnpm deploy:{IS_ANVIL ? "local" : "sepolia"} && pnpm seed</code>, restart the
               adapter and reload.
             </div>
           </Card>
@@ -176,7 +176,7 @@ function FaucetCard() {
         <div className="grid grid-cols-[1fr_140px] gap-3">
           <div>
             <Label htmlFor="mint-to">Recipient</Label>
-            <input id="mint-to" className={`${inputCls} font-mono text-[13px]`} placeholder={address ?? "0x…"} value={to} onChange={(e) => setTo(e.target.value)} />
+            <input id="mint-to" className={`${inputCls} font-mono text-sm`} placeholder={address ?? "0x…"} value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
           <div>
             <Label htmlFor="mint-amount">Amount</Label>
@@ -223,22 +223,22 @@ function AccountsCard() {
   return (
     <Card>
       <CardHeader title="Test accounts" description="Unlocked Anvil accounts. Anvil signs for them, so no browser extension is needed." />
-      <ul className="divide-y divide-zinc-100">
+      <ul className="divide-y divide-rule">
         {ANVIL_ACCOUNTS.map((a) => {
           const active = address?.toLowerCase() === a.address.toLowerCase();
           return (
             <li key={a.id}>
-              <button onClick={() => actAs(a.id)} className={`flex w-full items-center justify-between gap-3 px-5 py-2.5 text-left text-sm hover:bg-zinc-50 ${active ? "bg-zinc-50" : ""}`}>
+              <button onClick={() => actAs(a.id)} className={`flex w-full items-center justify-between gap-3 px-5 py-2.5 text-left text-sm hover:bg-raised ${active ? "bg-raised" : ""}`}>
                 <span className="flex items-center gap-2.5">
                   <span className="h-2 w-2 rounded-full" style={{ background: a.color }} />
-                  <span className="font-medium text-zinc-900">{a.role}</span>
+                  <span className="font-medium text-ink">{a.role}</span>
                 </span>
-                <span className="flex items-center gap-2 font-mono text-xs text-zinc-500">
+                <span className="flex items-center gap-2 font-mono text-[13px] text-muted">
                   {a.address.slice(0, 6)}…{a.address.slice(-4)}
                   {active ? (
-                    <span className="rounded bg-emerald-50 px-1.5 py-px font-sans text-[11px] font-medium text-emerald-700">Connected</span>
+                    <span className="rounded bg-pill-positive px-1.5 py-px font-sans text-xs font-medium text-positive">Connected</span>
                   ) : (
-                    <span className="font-sans text-[11px] text-zinc-400">Use</span>
+                    <span className="font-sans text-xs text-muted">Use</span>
                   )}
                 </span>
               </button>
@@ -281,8 +281,8 @@ function HealthCard() {
         title="Event adapter"
         description={<span className="font-mono">{ADAPTER_URL}</span>}
         actions={
-          <span className={`flex items-center gap-1.5 text-xs font-medium ${ok ? "text-emerald-700" : isLoading ? "text-zinc-500" : "text-red-700"}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-emerald-500" : isLoading ? "bg-zinc-300" : "bg-red-500"}`} />
+          <span className={`flex items-center gap-1.5 text-[13px] font-medium ${ok ? "text-positive" : isLoading ? "text-muted" : "text-negative"}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-positive" : isLoading ? "bg-control" : "bg-negative"}`} />
             {status}
           </span>
         }
@@ -299,7 +299,7 @@ function HealthCard() {
             {data.checks &&
               Object.entries(data.checks).map(([k, v]) => (
                 <DescRow key={k} term={k}>
-                  <span className={`inline-flex items-center gap-1 text-[13px] ${v ? "text-emerald-700" : "text-red-700"}`}>
+                  <span className={`inline-flex items-center gap-1 text-sm ${v ? "text-positive" : "text-negative"}`}>
                     <Icon name={v ? "check" : "x"} className="h-3.5 w-3.5" />
                     {v ? "OK" : "Failing"}
                   </span>

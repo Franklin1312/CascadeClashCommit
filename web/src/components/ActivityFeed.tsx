@@ -7,7 +7,7 @@ import { useCascade } from "@/lib/cascade";
 import { clockTime, commitmentLabel, evidenceLabel, formatUsdc, projectById, shortAddr } from "@/lib/format";
 import type { ChainLog } from "@/lib/history";
 import type { Snapshot } from "@/lib/snapshot";
-import { Icon, type IconName } from "./icons";
+import type { IconName } from "./icons";
 import { ExternalLink, TxLink } from "./ui";
 
 type Tone = "critical" | "trigger" | "success" | "claim" | "info" | "error" | "adapter";
@@ -23,14 +23,15 @@ interface FeedItem {
   links?: { href: string; label: string }[];
 }
 
+/** One status mark per row: the colour of what happened. Adapter pipeline stages are hollow (off-chain). */
 const TONE: Record<Tone, string> = {
-  critical: "bg-red-50 text-red-600 ring-red-100",
-  trigger: "bg-amber-50 text-amber-600 ring-amber-100",
-  claim: "bg-blue-50 text-blue-600 ring-blue-100",
-  success: "bg-emerald-50 text-emerald-600 ring-emerald-100",
-  info: "bg-zinc-50 text-zinc-500 ring-zinc-200",
-  error: "bg-red-50 text-red-600 ring-red-100",
-  adapter: "bg-zinc-50 text-zinc-600 ring-zinc-200",
+  critical: "bg-negative",
+  trigger: "bg-trigger",
+  claim: "bg-review",
+  success: "bg-positive",
+  info: "bg-idle",
+  error: "bg-negative",
+  adapter: "border-[1.5px] border-muted bg-sheet",
 };
 
 const isHttp = (u?: string) => !!u && /^https?:\/\//.test(u);
@@ -146,10 +147,20 @@ function useActivityItems(limit: number): FeedItem[] {
 
 export function ActivityList({ variant = "compact", limit = 60 }: { variant?: "compact" | "full"; limit?: number }) {
   const items = useActivityItems(limit);
-  if (!items.length) return <p className="px-5 py-8 text-center text-sm text-zinc-500">No activity yet.</p>;
+  const { history, historyError, refresh } = useCascade();
+  const failed = !history && historyError ? <HistoryError error={historyError} onRetry={refresh} /> : null;
+  if (!items.length)
+    return (
+      failed ?? (
+        <p className="mx-5 mb-5 rounded-md border border-dashed border-control px-4 py-4 text-sm text-muted">
+          {history ? "No activity yet. Releases, claims and payouts appear here as they happen." : "Loading activity…"}
+        </p>
+      )
+    );
 
+  const full = variant === "full";
   return (
-    <ul className={variant === "full" ? "divide-y divide-zinc-100" : "space-y-px py-1"}>
+    <ul className={full ? "divide-y divide-rule border-t border-rule" : "pb-2"}>
       <AnimatePresence initial={false}>
         {items.map((it) => (
           <motion.li
@@ -158,18 +169,17 @@ export function ActivityList({ variant = "compact", limit = 60 }: { variant?: "c
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
-            className={variant === "full" ? "flex items-start gap-4 px-5 py-3" : "flex items-start gap-3 px-4 py-2"}
+            className={full ? "flex items-start gap-4 px-5 py-3.5" : "flex items-start gap-3 px-5 py-2.5"}
           >
-            {variant === "full" && <span className="w-16 shrink-0 pt-1 font-mono text-xs text-zinc-400">{clockTime(it.ts)}</span>}
-            <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ring-1 ${TONE[it.tone]}`}>
-              <Icon name={it.icon} className="h-3.5 w-3.5" />
-            </span>
+            {full && <span className="hidden w-[72px] shrink-0 pt-0.5 text-sm text-muted tabular-nums sm:block">{clockTime(it.ts)}</span>}
+            <span aria-hidden className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${TONE[it.tone]}`} />
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-medium leading-5 text-zinc-900">{it.title}</div>
-              {it.detail && <div className="truncate text-xs leading-5 text-zinc-500">{it.detail}</div>}
-              {(it.txHash || it.links?.length || variant === "compact") && (
-                <div className="flex flex-wrap items-center gap-x-3 text-xs leading-5">
-                  {variant === "compact" && <span className="text-zinc-400">{clockTime(it.ts)}</span>}
+              <div className="text-sm leading-6 font-medium text-ink">{it.title}</div>
+              {it.detail && <div className="truncate text-sm leading-5 text-muted">{it.detail}</div>}
+              {(it.txHash || it.links?.length || !full) && (
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[13px] leading-5">
+                  {!full && <span className="text-muted tabular-nums">{clockTime(it.ts)}</span>}
+                  {full && <span className="text-muted tabular-nums sm:hidden">{clockTime(it.ts)}</span>}
                   <TxLink hash={it.txHash} />
                   {it.links?.map((lk) => (
                     <ExternalLink key={lk.href} href={lk.href}>
@@ -186,11 +196,29 @@ export function ActivityList({ variant = "compact", limit = 60 }: { variant?: "c
   );
 }
 
+/** Inside the block that failed: what failed, why if we know, and a retry. Live events still arrive. */
+export function HistoryError({ error, onRetry }: { error: Error; onRetry: () => void }) {
+  const ranged = /block range|eth_getLogs/i.test(error.message);
+  return (
+    <div className="mx-5 mb-5 rounded-md bg-pill-negative px-4 py-3 text-sm leading-5 text-pill-negative-ink">
+      <p className="font-medium">Couldn&apos;t read past events from the chain.</p>
+      <p className="mt-0.5">
+        {ranged
+          ? "The RPC limits eth_getLogs to a few blocks per request, so history since the deploy block can't load. Use an RPC without that limit. New events still appear live."
+          : "The RPC refused the log query. New events still appear live."}
+      </p>
+      <button type="button" onClick={onRetry} className="mt-2 font-medium underline underline-offset-2 hover:no-underline">
+        Retry
+      </button>
+    </div>
+  );
+}
+
 export function AdapterStatus() {
   const { connected } = useAdapterEvents();
   return (
-    <span className={`flex items-center gap-1.5 text-xs ${connected ? "text-emerald-700" : "text-zinc-500"}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-emerald-500" : "bg-zinc-300"}`} />
+    <span className="flex items-center gap-1.5 text-sm text-muted">
+      <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-positive" : "bg-control"}`} />
       {connected ? "Live" : "Adapter offline"}
     </span>
   );

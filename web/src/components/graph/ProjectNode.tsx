@@ -18,12 +18,13 @@ export type ProjectNodeData = {
 };
 export type ProjectNodeType = Node<ProjectNodeData, "project">;
 
+/** A crisp ring in the step's status colour, flashed once per cascade step (feedback, not a resting glow). */
 const RING: Record<string, string> = {
-  critical: "0 0 0 6px rgba(220, 38, 38, 0.22)",
-  trigger: "0 0 0 6px rgba(217, 119, 6, 0.24)",
-  claim: "0 0 0 6px rgba(37, 99, 235, 0.2)",
-  success: "0 0 0 6px rgba(5, 150, 105, 0.24)",
-  info: "0 0 0 5px rgba(113, 113, 122, 0.16)",
+  critical: "0 0 0 4px #c4242a",
+  trigger: "0 0 0 4px #a86f0c",
+  claim: "0 0 0 4px #2f70bb",
+  success: "0 0 0 4px #1e7b4f",
+  info: "0 0 0 3px #8b9093",
 };
 
 const hidden = "!h-2 !w-2 !border-0 !bg-transparent";
@@ -52,36 +53,36 @@ export function ProjectNode({ data }: NodeProps<ProjectNodeType>) {
       <motion.div
         initial={{ opacity: 0 }}
         animate={ring}
-        className="pointer-events-none absolute inset-0 rounded-xl"
+        className="pointer-events-none absolute inset-0 rounded-lg"
         style={{ boxShadow: RING[pulse?.tone ?? "info"] }}
       />
       <div
-        className={`flex h-full w-full flex-col rounded-xl border-2 bg-white px-4 py-3.5 shadow-xs transition-colors duration-500 ${
-          meta ? meta.border : "border-zinc-200"
+        className={`flex h-full w-full flex-col rounded-lg border-2 bg-sheet px-4 py-3.5 transition-colors duration-500 ${
+          meta ? meta.border : "border-line"
         }`}
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="truncate text-[15px] font-semibold text-zinc-900">{project.name}</div>
+            <div className="truncate text-base font-semibold text-ink">{project.name}</div>
             <a
               href={project.repoUrl}
               target="_blank"
               rel="noreferrer"
-              className="nodrag nopan mt-0.5 flex items-center gap-1 truncate text-xs text-zinc-500 hover:text-zinc-900"
+              className="nodrag nopan mt-0.5 flex items-center gap-1 truncate text-[13px] text-muted hover:text-ink"
             >
               <Icon name="github" className="h-3 w-3 shrink-0" />
               <span className="truncate">{repoPath(project.repoUrl)}</span>
             </a>
           </div>
           {meta && (
-            <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${meta.badge}`}>
+            <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${meta.badge}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
               {meta.label}
             </span>
           )}
         </div>
 
-        <div className="mt-3 grid grid-cols-3 divide-x divide-zinc-100 rounded-lg border border-zinc-100 bg-zinc-50/70 py-1.5">
+        <div className="mt-3 grid grid-cols-3 divide-x divide-line rounded-md bg-raised py-1.5">
           <Stat label="Escrow" value={formatUsdc(escrow).replace(" USDC", "")} />
           <Stat label="Commitments" value={String(commitments.length)} />
           <Stat label="Approvals" value={`${project.threshold} of ${project.maintainers.length}`} />
@@ -96,14 +97,14 @@ export function ProjectNode({ data }: NodeProps<ProjectNodeType>) {
                 href={`/commitments/${c.id}`}
                 data-commitment={c.label}
                 data-state={m?.key ?? "NONE"}
-                className="nodrag nopan inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400"
+                className="nodrag nopan inline-flex items-center gap-1.5 rounded-md border border-line bg-sheet px-2 font-mono text-[13px] font-medium text-ink transition-colors hover:border-control"
               >
-                <span className={`h-1.5 w-1.5 rounded-full transition-colors duration-500 ${m?.dot ?? "bg-zinc-300"}`} />
+                <span className={`h-1.5 w-1.5 rounded-full transition-colors duration-500 ${m?.dot ?? "bg-control"}`} />
                 {c.label}
               </Link>
             );
           })}
-          {!commitments.length && <span className="self-center text-xs text-zinc-400">No commitments</span>}
+          {!commitments.length && <span className="self-center text-[13px] text-muted">No commitments</span>}
         </div>
       </div>
 
@@ -113,7 +114,7 @@ export function ProjectNode({ data }: NodeProps<ProjectNodeType>) {
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="absolute -top-3 left-4 inline-flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-medium text-white shadow-sm"
+            className="absolute -top-3 left-4 inline-flex items-center gap-1 rounded-full bg-negative px-2.5 py-0.5 text-xs font-medium text-white"
           >
             <Icon name="alert" className="h-3 w-3" />
             Critical release
@@ -134,8 +135,8 @@ export function ProjectNode({ data }: NodeProps<ProjectNodeType>) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="px-2 text-center">
-      <div className="truncate text-sm font-semibold text-zinc-900 tabular-nums">{value}</div>
-      <div className="text-[11px] text-zinc-500">{label}</div>
+      <div className="truncate text-sm font-semibold text-ink tabular-nums">{value}</div>
+      <div className="text-xs text-muted">{label}</div>
     </div>
   );
 }
