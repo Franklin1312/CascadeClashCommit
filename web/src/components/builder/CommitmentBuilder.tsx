@@ -185,17 +185,17 @@ export function CommitmentBuilder() {
                   key={t.action}
                   type="button"
                   onClick={() => setActionType(t.action)}
-                  className={`rounded-lg border p-3.5 text-left transition-colors ${
-                    on ? "border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900" : "border-zinc-200 hover:border-zinc-300"
+                  className={`flex flex-col rounded-lg border p-3.5 text-left transition-colors ${
+                    on ? "border-ink bg-raised outline outline-1 -outline-offset-2 outline-ink" : "border-line hover:border-control"
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-zinc-900">{t.title}</span>
-                    <span className={`flex h-4 w-4 items-center justify-center rounded-full border ${on ? "border-zinc-900 bg-zinc-900" : "border-zinc-300"}`}>
+                    <span className="text-sm font-medium text-ink">{t.title}</span>
+                    <span className={`flex h-4 w-4 items-center justify-center rounded-full border ${on ? "border-ink bg-ink" : "border-control"}`}>
                       {on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
                     </span>
                   </div>
-                  <p className="mt-1 text-[13px] leading-5 text-zinc-500">{t.body}</p>
+                  <p className="mt-1 text-sm leading-5 text-muted">{t.body}</p>
                 </button>
               );
             })}
@@ -280,7 +280,7 @@ export function CommitmentBuilder() {
                 disabled={!requiresClaim || !ownerProject}
               >
                 {!requiresClaim && <option>Not required</option>}
-                {requiresClaim && !ownerProject && <option>Select a project first</option>}
+                {requiresClaim && !ownerProject && <option>Pick an owner first</option>}
                 {requiresClaim &&
                   ownerProject &&
                   Array.from({ length: ownerProject.maintainers.length - ownerProject.threshold + 1 }, (_, i) => ownerProject.threshold + i).map((n) => (
@@ -313,7 +313,7 @@ export function CommitmentBuilder() {
             <Label htmlFor="amount">Escrow amount</Label>
             <div className="relative">
               <input id="amount" className={`${inputCls} pr-14 tabular-nums`} value={amountStr} onChange={(e) => setAmountStr(e.target.value)} inputMode="decimal" />
-              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[13px] text-zinc-500">USDC</span>
+              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted">USDC</span>
             </div>
             <Hint>Wallet balance: {balance !== undefined ? formatUsdc(balance) : "–"}</Hint>
           </div>
@@ -324,25 +324,25 @@ export function CommitmentBuilder() {
       <div className="space-y-4 lg:sticky lg:top-6">
         <Card>
           <CardHeader title="Summary" />
-          <div className="space-y-3 px-5 py-4 text-[13px] leading-5">
+          <div className="space-y-3 px-5 pt-1 pb-4 text-sm leading-5">
             <SummaryRow tag="When">{preview.when.replace(/^When /, "")}</SummaryRow>
             <SummaryRow tag="If">{preview.cond.replace(/^if /, "")}</SummaryRow>
             <SummaryRow tag="Then">{preview.then.replace(/^then /, "").replace(/\.$/, "")}</SummaryRow>
           </div>
-          <div className="flex items-baseline justify-between border-t border-zinc-200 px-5 py-3">
-            <span className="text-[13px] text-zinc-500">Deposit</span>
-            <span className="text-lg font-semibold tabular-nums">{amount ? formatUsdc(amount) : "–"}</span>
+          <div className="flex items-baseline justify-between border-t border-rule px-5 py-3">
+            <span className="text-sm text-muted">Deposit</span>
+            <span className="text-base font-semibold tabular-nums">{amount ? formatUsdc(amount) : "–"}</span>
           </div>
         </Card>
 
         <Card>
           <CardHeader title="Fund and create" description="Two wallet transactions." />
-          <div className="space-y-3 px-5 py-4">
-            <ol className="space-y-2 text-[13px]">
-              <Step n={1} done={!problem && !needsApproval} active={!problem && needsApproval}>
+          <div className="space-y-3 px-5 pt-1 pb-5">
+            <ol className="space-y-2 text-sm">
+              <Step done={!problem && !needsApproval} active={!problem && needsApproval}>
                 Allow the engine to move {amount ? formatUsdc(amount) : "the escrow"}
               </Step>
-              <Step n={2} done={createdId !== undefined} active={!problem && !needsApproval && createdId === undefined}>
+              <Step done={createdId !== undefined} active={!problem && !needsApproval && createdId === undefined}>
                 Create the commitment and deposit escrow
               </Step>
             </ol>
@@ -377,13 +377,11 @@ export function CommitmentBuilder() {
 
 function Section({ tag, title, description, children }: { tag?: string; title: string; description: string; children: ReactNode }) {
   return (
-    <fieldset className="grid gap-4 border-b border-zinc-200 px-5 py-5 last:border-b-0 @2xl/builder:grid-cols-[200px_minmax(0,1fr)]">
+    <fieldset className="grid gap-4 border-b border-rule px-5 py-6 last:border-b-0 @2xl/builder:grid-cols-[200px_minmax(0,1fr)]">
       <div>
-        <legend className="flex items-center gap-2 text-sm font-medium text-zinc-900">
-          {tag && <span className="rounded bg-zinc-100 px-1.5 py-px text-[11px] font-semibold uppercase tracking-wide text-zinc-600">{tag}</span>}
-          {title}
-        </legend>
-        <p className="mt-1 text-[13px] leading-5 text-zinc-500">{description}</p>
+        {/* The rule reads as a sentence down the page: When, If, Then. */}
+        <legend className="text-base font-semibold text-ink">{tag ?? title}</legend>
+        <p className="mt-1 text-sm leading-5 text-muted">{tag ? `${title}: ${description.charAt(0).toLowerCase()}${description.slice(1)}` : description}</p>
       </div>
       <div className="@container min-w-0">{children}</div>
     </fieldset>
@@ -393,23 +391,28 @@ function Section({ tag, title, description, children }: { tag?: string; title: s
 function SummaryRow({ tag, children }: { tag: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[44px_1fr] gap-2">
-      <span className="pt-px text-[11px] font-semibold uppercase tracking-wide text-zinc-400">{tag}</span>
-      <span className="text-zinc-800">{children}</span>
+      <span className="font-semibold text-ink">{tag}</span>
+      <span className="text-ink">{children}</span>
     </div>
   );
 }
 
-function Step({ n, done, active, children }: { n: number; done: boolean; active: boolean; children: ReactNode }) {
+/** One of the two wallet transactions: done, next, or waiting. Marked by state, not numbered. */
+function Step({ done, active, children }: { done: boolean; active: boolean; children: ReactNode }) {
   return (
     <li className="flex items-start gap-2.5">
       <span
-        className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${
-          done ? "bg-emerald-600 text-white" : active ? "bg-zinc-900 text-white" : "bg-zinc-100 text-zinc-500"
+        aria-hidden
+        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
+          done ? "bg-positive text-white" : active ? "border-2 border-ink bg-sheet" : "border-[1.5px] border-control bg-sheet"
         }`}
       >
-        {done ? <Icon name="check" className="h-3 w-3" /> : n}
+        {done && <Icon name="check" className="h-2.5 w-2.5" strokeWidth={3} />}
       </span>
-      <span className={done ? "text-zinc-500" : active ? "text-zinc-900" : "text-zinc-500"}>{children}</span>
+      <span className={done ? "text-muted" : active ? "text-ink" : "text-muted"}>
+        {children}
+        <span className="sr-only">{done ? " (done)" : active ? " (next)" : ""}</span>
+      </span>
     </li>
   );
 }

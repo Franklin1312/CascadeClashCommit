@@ -5,9 +5,10 @@ import { BaseEdge, EdgeLabelRenderer, getBezierPath, type Edge, type EdgeProps }
 export type CascadeEdgeData = { kind: "dep" | "watch"; active?: boolean; label?: string };
 export type CascadeEdgeType = Edge<CascadeEdgeData, "cascade">;
 
+/** Dependencies in grey (amber while a trigger crosses); "reacts to" links in the escrow teal. */
 export const EDGE_COLORS = {
-  dep: { base: "#d4d4d8", hot: "#d97706" },
-  watch: { base: "#a5b4fc", hot: "#4f46e5" },
+  dep: { base: "#b9c0c3", hot: "#a86f0c" },
+  watch: { base: "#8dbcc7", hot: "#1b6c80" },
 };
 
 /** Dependency edge (solid) or "reacts to" edge (dashed). Small dots travel along it while a cascade step crosses. */
@@ -40,7 +41,7 @@ export function CascadeEdge(props: EdgeProps<CascadeEdgeType>) {
         <EdgeLabelRenderer>
           <div
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
-            className="nodrag nopan pointer-events-none absolute rounded-md border border-indigo-100 bg-white px-1.5 py-0.5 text-[11px] font-medium text-indigo-700 shadow-xs"
+            className="nodrag nopan pointer-events-none absolute rounded bg-accent-pale px-1.5 py-0.5 font-mono text-xs font-medium text-accent-ink"
           >
             {data.label}
           </div>

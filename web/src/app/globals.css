@@ -1,42 +1,85 @@
 @import "tailwindcss";
 
-/* System fonts only: no font download, so the offline (Anvil) setup works without internet. */
+/*
+ * Cascade tokens: "framed sheet". The chrome (sidebar + top bar) is one frame tinted a low-chroma
+ * teal-grey, taken from the product's water; the work sits on a white sheet. Colour goes on data:
+ * teal on escrow, and the four commitment states on status. Fonts are bundled from node_modules
+ * (@fontsource), so the offline Anvil setup still needs no internet.
+ */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* surfaces */
+  --color-frame: #edf2f2;
+  --color-frame-active: #dce5e6;
+  --color-sheet: #ffffff;
+  --color-raised: #f4f6f7;
+  --color-line: #e3e7e8;
+  --color-rule: #eff1f2;
+  --color-control: #cbcfd1;
+
+  /* text */
+  --color-ink: #131416;
+  --color-muted: #5b5e60;
+
+  /* the one data hue: escrow */
+  --color-accent: #1b6c80;
+  --color-accent-pale: #e3eff2;
+  --color-accent-ink: #0f4351;
+
+  /* commitment states (status only) */
+  --color-trigger: #a86f0c;
+  --color-review: #2f70bb;
+  --color-positive: #1e7b4f;
+  --color-negative: #c4242a;
+  --color-idle: #8b9093;
+
+  /* pale pill pairs */
+  --color-pill-neutral: #ebedee;
+  --color-pill-neutral-ink: #353736;
+  --color-pill-trigger: #fdf3dc;
+  --color-pill-trigger-ink: #7a4a05;
+  --color-pill-review: #e6eefa;
+  --color-pill-review-ink: #1c4a80;
+  --color-pill-positive: #dcfae5;
+  --color-pill-positive-ink: #04250e;
+  --color-pill-negative: #ffedea;
+  --color-pill-negative-ink: #831c1e;
+
+  --radius-sheet: 16px;
 }
 
 :root {
   color-scheme: light;
 }
 
-html {
-  font-size: 15px;
-}
-
 body {
-  background: #fafafa;
-  color: #18181b;
+  background: var(--color-frame);
+  color: var(--color-ink);
+  font-feature-settings: "kern";
 }
 
-:focus-visible {
-  outline: 2px solid #2563eb;
+/* Keyboard users always get a visible focus ring. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
 
-/* Graph canvas sits on the card background. */
+::selection {
+  background: var(--color-accent-pale);
+  color: var(--color-ink);
+}
+
+/* Graph canvas sits on the card's own ground. */
 .react-flow {
   --xy-background-color: transparent;
 }
 
-/* Keyboard users always get a visible focus ring; motion respects the OS setting. */
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid #18181b;
-  outline-offset: 2px;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

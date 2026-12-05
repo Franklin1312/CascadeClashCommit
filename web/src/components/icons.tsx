@@ -80,6 +80,7 @@ const PATHS = {
       <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
     </>
   ),
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;
@@ -111,13 +112,13 @@ export function Spinner({ className = "h-3.5 w-3.5" }: { className?: string }) {
   );
 }
 
-/** Product mark: three stepped blocks, a dependency cascading downstream. */
+/** Product mark: three stepped blocks, a release cascading downstream: ink, then the escrow teal, then its pale step. */
 export function Logo({ className = "h-6 w-6" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <rect x="2" y="3" width="9" height="5" rx="1.5" fill="#18181b" />
-      <rect x="7.5" y="9.5" width="9" height="5" rx="1.5" fill="#52525b" />
-      <rect x="13" y="16" width="9" height="5" rx="1.5" fill="#a1a1aa" />
+      <rect x="2" y="3" width="9" height="5" rx="1" fill="#131416" />
+      <rect x="7.5" y="9.5" width="9" height="5" rx="1" fill="#1b6c80" />
+      <rect x="13" y="16" width="9" height="5" rx="1" fill="#8dbcc7" />
     </svg>
   );
 }

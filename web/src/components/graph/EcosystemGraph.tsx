@@ -1,7 +1,7 @@
 "use client";
 
 import { State, TriggerKind } from "@cascade/shared";
-import { Background, BackgroundVariant, MarkerType, ReactFlow, type Edge } from "@xyflow/react";
+import { MarkerType, ReactFlow, type Edge } from "@xyflow/react";
 import { useMemo } from "react";
 import { depEdgeId, useCascade, watchEdgeId } from "@/lib/cascade";
 import { commitmentLabel } from "@/lib/format";
@@ -128,8 +128,6 @@ export function EcosystemGraph() {
       minZoom={0.3}
       colorMode="light"
       proOptions={{ hideAttribution: true }}
-    >
-      <Background variant={BackgroundVariant.Dots} color="#d4d4d8" gap={20} size={1} />
-    </ReactFlow>
+    />
   );
 }

@@ -21,18 +21,22 @@ export interface StateMeta {
   /** Contract enum name, stable for data-* attributes. */
   key: string;
   label: string;
+  /** Pale pill pair. */
   badge: string;
+  /** Solid status mark. */
   dot: string;
   border: string;
+  /** Same colour as `dot`, for SVG and inline styles. */
+  hex: string;
 }
 
 export const STATE_META: Record<number, StateMeta> = {
-  [State.ACTIVE]: { key: "ACTIVE", label: "Active", badge: "bg-zinc-100 text-zinc-700 ring-zinc-200", dot: "bg-zinc-400", border: "border-zinc-300" },
-  [State.TRIGGERED]: { key: "TRIGGERED", label: "Triggered", badge: "bg-amber-50 text-amber-800 ring-amber-200", dot: "bg-amber-500", border: "border-amber-400" },
-  [State.CLAIMED]: { key: "CLAIMED", label: "In review", badge: "bg-blue-50 text-blue-700 ring-blue-200", dot: "bg-blue-500", border: "border-blue-400" },
-  [State.EXECUTED]: { key: "EXECUTED", label: "Executed", badge: "bg-emerald-50 text-emerald-700 ring-emerald-200", dot: "bg-emerald-500", border: "border-emerald-500" },
-  [State.EXPIRED]: { key: "EXPIRED", label: "Expired", badge: "bg-zinc-100 text-zinc-500 ring-zinc-200", dot: "bg-zinc-300", border: "border-zinc-300" },
-  [State.REFUNDED]: { key: "REFUNDED", label: "Refunded", badge: "bg-zinc-100 text-zinc-500 ring-zinc-200", dot: "bg-zinc-300", border: "border-zinc-300" },
+  [State.ACTIVE]: { key: "ACTIVE", label: "Active", badge: "bg-pill-neutral text-pill-neutral-ink", dot: "bg-idle", border: "border-control", hex: "#8b9093" },
+  [State.TRIGGERED]: { key: "TRIGGERED", label: "Triggered", badge: "bg-pill-trigger text-pill-trigger-ink", dot: "bg-trigger", border: "border-trigger", hex: "#a86f0c" },
+  [State.CLAIMED]: { key: "CLAIMED", label: "In review", badge: "bg-pill-review text-pill-review-ink", dot: "bg-review", border: "border-review", hex: "#2f70bb" },
+  [State.EXECUTED]: { key: "EXECUTED", label: "Executed", badge: "bg-pill-positive text-pill-positive-ink", dot: "bg-positive", border: "border-positive", hex: "#1e7b4f" },
+  [State.EXPIRED]: { key: "EXPIRED", label: "Expired", badge: "bg-pill-neutral text-muted", dot: "bg-control", border: "border-control", hex: "#cbcfd1" },
+  [State.REFUNDED]: { key: "REFUNDED", label: "Refunded", badge: "bg-pill-neutral text-muted", dot: "bg-control", border: "border-control", hex: "#cbcfd1" },
 };
 
 export const CLAIM_STATUS: Record<number, { label: string; tone: "amber" | "green" | "red" }> = {
